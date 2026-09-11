@@ -318,7 +318,20 @@ fn_PtCr_evaluate(const gs_function_t *pfn_common, const float *in, float *out)
             vsp[-1].value.f /= vsp->value.f;
             --vsp; continue;
         case PtCr_exp:
-            vsp[-1].value.f = pow(vsp[-1].value.f, vsp->value.f);
+            if (vsp[-1].value.f == 0.0) {
+                if (vsp->value.f < 0)
+                    return_error(gs_error_undefinedresult);
+                if (vsp->value.f == 0.0)
+                    vsp[-1].value.f = 1.0;  /* Match the PostScript exp function */
+            } else {
+                if (vsp[-1].value.f < 0.0) {
+                    double ipart;
+
+                    if (modf(vsp->value.f, &ipart) != 0.0)
+                        return_error(gs_error_undefinedresult);
+                }
+                vsp[-1].value.f = pow(vsp[-1].value.f, vsp->value.f);
+            }
             --vsp; continue;
         case PtCr_floor:
             vsp->value.f = floor(vsp->value.f);
@@ -333,13 +346,17 @@ fn_PtCr_evaluate(const gs_function_t *pfn_common, const float *in, float *out)
                 vsp[-1].value.i /= vsp->value.i;
             --vsp; continue;
         case PtCr_ln:
+            if (vsp->value.f < 0.0)
+                return_error(gs_error_rangecheck);
             vsp->value.f = log(vsp->value.f);
             continue;
         case PtCr_log:
+            if (vsp->value.f < 0.0)
+                return_error(gs_error_rangecheck);
             vsp->value.f = log10(vsp->value.f);
             continue;
         case PtCr_mod:
-            if (vsp->value.i == 0)
+            if (vsp->value.i == 0 || vsp[-1].value.i == min_int)
                 return_error(gs_error_undefinedresult);
             if (vsp[-1].value.i == min_int &&
                 vsp->value.i == -1)  /* anomalous boundary case, fail */
