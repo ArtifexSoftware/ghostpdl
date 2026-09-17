@@ -1199,18 +1199,19 @@ gp_validate_path_len(const gs_memory_t *mem,
                     code = gs_note_error(gs_error_invalidfileaccess);
                     goto exit;
                 }
-
-                continue;
+                goto cont;
             }
             else if (code < 0 && cdirstrl > 0 && prefix_len == 0 && buffer == bufferfull
                 && memcmp(buffer, cdirstr, cdirstrl) && !memcmp(buffer + cdirstrl, dirsepstr, dirsepstrl)) {
-                continue;
+                goto cont;
             }
             /* Early exit if access is not permitted */
             if (code < 0)
                 break;
         }
         break;
+cont:
+        continue;
     }
     if (code > 0 && (mode[0] == 'd' || mode[0] == 'f') &&
         (code & gs_path_control_flag_is_scratch_file) != 0) {
