@@ -1114,17 +1114,34 @@ pxReadRastPattern(px_args_t * par, px_state_t * pxs)
         return 0;               /* no data */
     if (par->pv[3] != NULL && (par->pv[3]->value.i < 1 || par->pv[3]->value.i > 4))
         return_error(gs_error_rangecheck);
+    /* If we don't have an open data source, then StartLine should be 0 */
+    if (!pxs->data_source_open && par->pv[0]->value.i != 0)
+        return_error(gs_error_rangecheck);
 
     /* first call */
-    if (par->source.available == 0)
+    if (par->source.available == 0) {
+        /* If this is the second or subsequent piece of image data, then lines_rendered
+         * should be non-zero. Otherwise the initial StartLine should be 0.
+         */
+        if (pxenum->lines_rendered == 0 && par->pv[0]->value.i != 0)
+            return_error(gs_error_rangecheck);
         pxenum->lines_rendered = 0;
+    }
 
     for (;;) {
         byte *data = pxenum->pattern->data +
             (par->pv[0]->value.i + pxenum->lines_rendered) * pxenum->benum.data_per_row;
         byte *rdata = data;
 
-        if (data > plimit)
+        /* we will either copy the data from the source directly to 'data' or we will
+         * create a new chunk of memory, read the data into it, and then (below) copy
+         * that to data. Either way we must ensure we have enough space in the buffer
+         * to hold a line of data.
+         * if data is equal to plimit, then that's a special case and read_bitmap()
+         * first checks to see if we've read enough data; if it has then we exit cleanly
+         * if it has not, then we generate an error.
+         */
+        if (data < plimit && data + pxenum->benum.data_per_row > plimit)
             return_error(gs_error_rangecheck);
 
         code = read_bitmap(&pxenum->benum, &rdata, par, /* last */ data == plimit);
