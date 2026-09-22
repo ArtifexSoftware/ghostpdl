@@ -691,6 +691,9 @@ static int process_one_trunk(stream_jpxd_state * const state, stream_cursor_writ
                 int ppbyte1 = 8/state->bpp;
                 /* sampling required */
                 /* only grayscale can have such bit-depth, also shift_bit = 0, bpp < 8 */
+                if (state->image->color_space != OPJ_CLRSPC_GRAY)
+                    return ERRC;
+
                 for (i = 0; i < state->width; )
                 {
                     for (b=0; b<ppbyte1; b++, i++)
