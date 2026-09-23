@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -555,7 +555,7 @@ gdev_mem_set_line_ptrs(gx_device_memory *mdev, byte *base, int raster,
     return gdev_mem_set_line_ptrs_interleaved(mdev, base, raster, line_ptrs, setup_height, 0);
 }
 int
-gdev_mem_set_line_ptrs_interleaved(gx_device_memory * mdev, byte * base,
+gdev_mem_set_line_ptrs_interleaved(gx_device_memory * mdev, byte * base1,
                                    int raster, byte **line_ptrs,
                                    int setup_height, int interleaved)
 {
@@ -564,6 +564,7 @@ gdev_mem_set_line_ptrs_interleaved(gx_device_memory * mdev, byte * base,
     byte *data;
     int pi;
     size_t plane_raster;
+    byte *base = base1;
 
     /* If we are supplied with line_ptrs, then assume that we don't have
      * any already, and take them on. */
@@ -593,8 +594,12 @@ gdev_mem_set_line_ptrs_interleaved(gx_device_memory * mdev, byte * base,
     }
 
     if (num_planes) {
-        if (base && !mdev->plane_depth)
+        if (base && !mdev->plane_depth) {
+            /* if the "base" memory is owned by the caller, don't retain this refernce */
+            if (base1)
+                mdev->base = NULL;
             return_error(gs_error_rangecheck);
+        }
     } else {
         num_planes = 1;
     }
