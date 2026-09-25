@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -449,7 +449,7 @@ static void
 ocr_line8(gx_device_pdf_image *dev, void *row)
 {
     int w = dev->ocr.w;
-    int raster = (w+3)&~3;
+    int64_t raster = ((int64_t)w + 3) & ~3;
     char *in = (char *)row;
     char *out = ((char *)dev->ocr.data) + raster * dev->ocr.y++;
     int i;
@@ -466,7 +466,7 @@ static void
 ocr_line24(gx_device_pdf_image *dev, void *row)
 {
     int w = dev->ocr.w;
-    int raster = (w+3)&~3;
+    int64_t raster = ((int64_t)w + 3) & ~3;
     char *in = (char *)row;
     char *out = ((char *)dev->ocr.data) + raster * dev->ocr.y++;
     int i;
@@ -492,7 +492,7 @@ static void
 ocr_line32(gx_device_pdf_image *dev, void *row)
 {
     int w = dev->ocr.w;
-    int raster = (w+3)&~3;
+    int64_t raster = ((int64_t)w+3)&~3;
     char *in = (char *)row;
     char *out = ((char *)dev->ocr.data) + raster * dev->ocr.y++;
     int i;
@@ -521,11 +521,11 @@ ocr_line32(gx_device_pdf_image *dev, void *row)
 static int
 ocr_begin_page(gx_device_pdf_image *dev, int w, int h, int bpp)
 {
-    size_t raster = (w + 3) & ~3;
+    int64_t raster = ((int64_t)w + 3) & ~3;
 
-    raster = raster * (size_t)h;
-    if (raster < 0 || raster > max_size_t)
-        return gs_note_error(gs_error_VMerror);
+    if (check_64bit_multiply((int64_t)h, raster, &raster) < 0 || raster > max_int)
+        return_error(gs_error_rangecheck);
+
     dev->ocr.data = gs_alloc_bytes(dev->memory, raster, "ocr_begin_page");
     if (dev->ocr.data == NULL)
         return_error(gs_error_VMerror);
