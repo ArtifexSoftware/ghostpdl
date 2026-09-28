@@ -1280,7 +1280,9 @@ static void scale_and_shuffle_up3(jxr_image_t image)
             if (ch > 0 && image->use_clr_fmt==1/*YUV420*/)
                 count = 64;
 
+#if BROKEN_DEBUG
             DEBUG("image yuv mx=%3d my=%3d ch=%d:", mx, my, ch);
+#endif
             for (jdx = 0 ; jdx < count ; jdx += 1) {
                 if (jdx%8 == 0 && jdx != 0)
                     DEBUG("\n%*s", 29, "");
