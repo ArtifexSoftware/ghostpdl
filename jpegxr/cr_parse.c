@@ -185,12 +185,25 @@ int jxr_read_image_container(jxr_container_t container, FILE*fd)
 
   while (ifd_off != 0) {
     uint32_t ifd_next;
+    void *working;
+
+    working = jxr_malloc(container->alloc, (container->image_count + 1) * sizeof(unsigned));
+    if (working == NULL)
+        return JXR_EC_NOMEM;
+    memset(working, 0x00, (container->image_count + 1) * sizeof(unsigned));
+    memcpy(working, container->table_cnt, container->image_count * sizeof(unsigned));
+    jxr_free(container->alloc, container->table_cnt);
+    container->table_cnt = (unsigned *)working;
+
+    working = jxr_malloc(container->alloc, (container->image_count + 1) * sizeof(struct ifd_table*));
+    if (working == NULL)
+        return JXR_EC_NOMEM;
+    memset(working, 0x00, (container->image_count + 1) * sizeof(struct ifd_table*));
+    memcpy(working, container->table, container->image_count * sizeof(struct ifd_table*));
+    jxr_free(container->alloc, container->table);
+    container->table = (struct ifd_table**)working;
 
     container->image_count += 1;
-    container->table_cnt = (unsigned*)jxr_realloc(container->alloc, container->table_cnt,
-                                              container->image_count * sizeof(unsigned));
-    container->table = (struct ifd_table**)jxr_realloc(container->alloc, container->table,
-                                                    container->image_count * sizeof(struct ifd_table*));
 
     if (ifd_off & 0x1) return JXR_EC_IO;
     irc = fseek(fd, ifd_off, SEEK_SET);
@@ -286,7 +299,8 @@ int jxrc_image_description(jxr_container_t container, int image, char ** string)
 
       assert(string[0] == 0);
       string[0] = (char *) malloc(ifd[idx].cnt * sizeof(char));
-      assert(string[0] != 0);
+      if (string[0] == NULL)
+          return -1;
 
       if (ifd[idx].cnt <= 4) {
         unsigned i;
@@ -332,7 +346,8 @@ int jxrc_equipment_make(jxr_container_t container, int image, char ** string)
 
       assert(string[0] == 0);
       string[0] = (char *) malloc(ifd[idx].cnt * sizeof(char));
-      assert(string[0] != 0);
+      if (string[0] == NULL)
+          return -1;
 
       if (ifd[idx].cnt <= 4) {
         unsigned i;
@@ -378,7 +393,8 @@ int jxrc_equipment_model(jxr_container_t container, int image, char ** string)
 
       assert(string[0] == 0);
       string[0] = (char *) malloc(ifd[idx].cnt * sizeof(char));
-      assert(string[0] != 0);
+      if (string[0] == NULL)
+          return -1;
 
       if (ifd[idx].cnt <= 4) {
         unsigned i;
@@ -420,7 +436,8 @@ int jxrc_page_name(jxr_container_t container, int image, char ** string)
 
       assert(string[0] == 0);
       string[0] = (char *) malloc(ifd[idx].cnt * sizeof(char));
-      assert(string[0] != 0);
+      if (string[0] == NULL)
+          return -1;
 
       if (ifd[idx].cnt <= 4) {
         unsigned i;
@@ -493,7 +510,8 @@ int jxrc_software_name_version(jxr_container_t container, int image, char ** str
 
       assert(string[0] == 0);
       string[0] = (char *) malloc(ifd[idx].cnt * sizeof(char));
-      assert(string[0] != 0);
+      if (string[0] == NULL)
+          return -1;
 
       if (ifd[idx].cnt <= 4) {
         unsigned i;
@@ -535,7 +553,8 @@ int jxrc_date_time(jxr_container_t container, int image, char ** string)
 
       assert(string[0] == 0);
       string[0] = (char *) malloc(ifd[idx].cnt * sizeof(char));
-      assert(string[0] != 0);
+      if (string[0] == NULL)
+          return -1;
       assert(ifd[idx].cnt == 20);
 
       for (i = 0 ; i < ifd[idx].cnt ; i++)
@@ -580,7 +599,8 @@ int jxrc_artist_name(jxr_container_t container, int image, char ** string)
 
       assert(string[0] == 0);
       string[0] = (char *) malloc(ifd[idx].cnt * sizeof(char));
-      assert(string[0] != 0);
+      if (string[0] == NULL)
+          return -1;
 
       if (ifd[idx].cnt <= 4) {
         unsigned i;
@@ -622,7 +642,8 @@ int jxrc_host_computer(jxr_container_t container, int image, char ** string)
 
       assert(string[0] == 0);
       string[0] = (char *) malloc(ifd[idx].cnt * sizeof(char));
-      assert(string[0] != 0);
+      if (string[0] == NULL)
+          return -1;
 
       if (ifd[idx].cnt <= 4) {
         unsigned i;
@@ -667,7 +688,8 @@ int jxrc_copyright_notice(jxr_container_t container, int image, char ** string)
 
       assert(string[0] == 0);
       string[0] = (char *) malloc(ifd[idx].cnt * sizeof(char));
-      assert(string[0] != 0);
+      if (string[0] == NULL)
+          return -1;
 
       if (ifd[idx].cnt <= 4) {
         unsigned i;
@@ -1563,9 +1585,11 @@ static int read_ifd(jxr_container_t container, FILE*fd, int image_number, uint32
                 assert((ifd_off & 1) == 0);
                 fseek(fd, ifd_off, SEEK_SET);
                 cur[idx].value_.p_byte = (uint8_t*)jxr_malloc(container->alloc, cur[idx].cnt);
-                if (cur[idx].value_.p_byte == NULL)
+                if (cur[idx].value_.p_byte == NULL) {
+                    memset(&cur[idx], 0x00, (entry_count - idx) * sizeof(struct ifd_table));
                     return -1;
-                fread0(cur[idx].value_.p_byte, cur[idx].cnt, fd);
+                }
+                fread(cur[idx].value_.p_byte, 1, cur[idx].cnt, fd);
 #if defined(DETAILED_DEBUG)
                 {
                 int bb;
@@ -1604,8 +1628,10 @@ static int read_ifd(jxr_container_t container, FILE*fd, int image_number, uint32
                 assert((ifd_off & 1) == 0);
                 fseek(fd, ifd_off, SEEK_SET);
                 cur[idx].value_.p_short = (uint16_t*)jxr_calloc(container->alloc, cur[idx].cnt, sizeof(uint16_t));
-                if (cur[idx].value_.p_short == NULL)
+                if (cur[idx].value_.p_short == NULL) {
+                    memset(&cur[idx], 0x00, (entry_count - idx) * sizeof(struct ifd_table));
                     return -1;
+                }
 
                 DODEBUG("Container %d: tag 0x%04x SHORT\n", image_number,
                     cur[idx].tag);
@@ -1633,8 +1659,10 @@ static int read_ifd(jxr_container_t container, FILE*fd, int image_number, uint32
                 assert((ifd_off & 1) == 0);
                 fseek(fd, ifd_off, SEEK_SET);
                 cur[idx].value_.p_long = (uint32_t*) jxr_calloc(container->alloc, cur[idx].cnt, sizeof(uint32_t));
-                if (cur[idx].value_.p_long == NULL)
+                if (cur[idx].value_.p_long == NULL) {
+                    memset(&cur[idx], 0x00, (entry_count - idx) * sizeof(struct ifd_table));
                     return -1;
+                }
 
                 DODEBUG("Container %d: tag 0x%04x LONG\n", image_number,
                     cur[idx].tag);
@@ -1659,8 +1687,10 @@ static int read_ifd(jxr_container_t container, FILE*fd, int image_number, uint32
             assert((ifd_off & 1) == 0);
             fseek(fd, ifd_off, SEEK_SET);
             cur[idx].value_.p_rational = (uint64_t*)jxr_calloc(container->alloc, cur[idx].cnt, sizeof(uint64_t));
-            if (cur[idx].value_.p_rational == NULL)
+            if (cur[idx].value_.p_rational == NULL) {
+                memset(&cur[idx], 0x00, (entry_count - idx) * sizeof(struct ifd_table));
                 return -1;
+            }
 
             DODEBUG("Container %d: tag 0x%04x LONG\n", image_number,
                 cur[idx].tag);
