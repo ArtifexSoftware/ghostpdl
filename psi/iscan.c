@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -316,6 +316,15 @@ gs_scan_handle_refill(i_ctx_t *i_ctx_p, scanner_state * sstate,
                     if (pstate == 0)
                         return_error(gs_error_VMerror);
                     ((scanner_state_dynamic *)pstate)->mem = imemory;
+                    /* We cannot safely free sstate here because, firstly, we
+                       have no reliable way to know, here, if it lives on the
+                       heap or the stack.
+                       But more importantly, we cannot know if a heap allocated
+                       sstate is still referenced by a stack or a previous save
+                       state.
+                       So we rely on save/restore and the garbager to destroy
+                       sstate, as required.
+                     */
                     *pstate = *sstate;
                 } else
                     pstate = sstate;
