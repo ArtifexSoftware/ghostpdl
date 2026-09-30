@@ -3278,7 +3278,7 @@ gs_currentlabicc(const gs_gstate * pgs, gs_param_string * pval)
     pval->data = (const byte *)( (pgs->icc_manager->lab_profile == NULL) ?
                         rfs : pgs->icc_manager->lab_profile->name);
     pval->size = strlen((const char *)pval->data);
-    pval->persistent = true;
+    pval->persistent = false;
 }
 
 int

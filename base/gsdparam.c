@@ -552,7 +552,7 @@ int gx_default_get_param(gx_device *dev, char *Param, void *list)
 
         if (dev->NupControl) {
             gdev_nupcontrol *p = (gdev_nupcontrol *)dev->NupControl;
-            param_string_from_string(nupcontrol, p->nupcontrol_str);
+            param_string_from_transient_string(nupcontrol, p->nupcontrol_str);
         }
         else
             param_string_from_string(nupcontrol, null_str);
@@ -562,7 +562,7 @@ int gx_default_get_param(gx_device *dev, char *Param, void *list)
         gs_param_string pagelist;
         if (dev->PageList) {
             gdev_pagelist *p = (gdev_pagelist *)dev->PageList;
-            param_string_from_string(pagelist, p->Pages);
+            param_string_from_transient_string(pagelist, p->Pages);
         }
         else
             param_string_from_string(pagelist, null_str);
@@ -869,7 +869,7 @@ gx_default_get_params(gx_device * dev, gs_param_list * plist)
 
     if (dev->NupControl) {
         gdev_nupcontrol *p = (gdev_nupcontrol *)dev->NupControl;
-        param_string_from_string(nuplist, p->nupcontrol_str);
+        param_string_from_transient_string(nuplist, p->nupcontrol_str);
     } else {
         param_string_from_string(nuplist, null_str);
     }
