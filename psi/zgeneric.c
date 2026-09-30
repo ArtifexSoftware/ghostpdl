@@ -635,6 +635,7 @@ copy_interval(i_ctx_t *i_ctx_p /* for ref_assign_old */, os_ptr prto,
 
                 for (i = 0; i < fromsize; i++, pdest++) {
                     packed_get(imemory, packed, &elt);
+                    store_check_space(r_space(prto), &elt);
                     ref_assign_old(prto, pdest, &elt, cname);
                     packed = packed_next(packed);
                 }
