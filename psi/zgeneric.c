@@ -475,6 +475,9 @@ array_continue(i_ctx_t *i_ctx_p)
     os_ptr op = osp;
     es_ptr obj = esp - 1;
 
+    if (r_type(obj) != t_array)
+        return_error(gs_error_typecheck);
+
     if (r_size(obj)) {		/* continue */
         push(1);
         r_dec_size(obj, 1);
@@ -518,6 +521,9 @@ string_continue(i_ctx_t *i_ctx_p)
     os_ptr op = osp;
     es_ptr obj = esp - 1;
 
+    if (r_type(obj) != t_string)
+        return_error(gs_error_typecheck);
+
     if (r_size(obj)) {		/* continue */
         push(1);		/* check for result space on stack BEFORE changing string size */
         r_dec_size(obj, 1);	/* Bug 701550 :-O */
@@ -537,6 +543,9 @@ packedarray_continue(i_ctx_t *i_ctx_p)
 {
     os_ptr op = osp;
     es_ptr obj = esp - 1;
+
+    if (r_type(obj) != t_mixedarray && r_type(obj) != t_shortarray)
+        return_error(gs_error_typecheck);
 
     if (r_size(obj)) {		/* continue */
         const ref_packed *packed = obj->value.packed;
