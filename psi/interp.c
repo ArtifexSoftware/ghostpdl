@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -893,6 +893,14 @@ copy_stack(i_ctx_t *i_ctx_p, const ref_stack_t * pstack, int skip, ref * arr)
                 ref r;
                 obj_cvs_ref(i_ctx_p, (const ref *)&arr->value.refs[i], &r);
                 ref_assign(&arr->value.refs[i], &r);
+            } else {
+                if (r_has_type(&arr->value.refs[i], t_operator))
+                {
+                    uint opidx = op_index(&arr->value.refs[i]);
+
+                    if (opidx == 0 || op_def_is_internal(op_index_def(opidx)))
+                        r_clear_attrs(&arr->value.refs[i], a_executable);
+                }
             }
         }
     }
