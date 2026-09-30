@@ -307,6 +307,12 @@ restore_check_stack(const i_ctx_t *i_ctx_p, const ref_stack_t * pstack,
                     ptr = stkp->value.refs;
                     break;
                 case t_dictionary:
+                    if (is_estack) {
+                        if (alloc_is_since_save(stkp->value.pdict->keys.value.bytes, asave))
+                            return_error(gs_error_invalidrestore);
+                        if (alloc_is_since_save(stkp->value.pdict->values.value.bytes, asave))
+                            return_error(gs_error_invalidrestore);
+                    }
                     ptr = stkp->value.pdict;
                     break;
                 case t_file:
