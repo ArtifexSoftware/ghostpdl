@@ -4011,36 +4011,37 @@ static int sepbasecolor(i_ctx_t * i_ctx_p, ref *space, int base, int *cont)
     os_ptr op = osp;   /* required by "push" macro */
     int use, code, fake_stage = 10;
 
-        code = septransform(i_ctx_p, space, &use, &fake_stage);
-        if (code != 0)
-            return code;
-        if (!use) {
-            *cont = 0;
-            ref_stack_pop(&o_stack, 1);
-            op = osp;
-            switch(base) {
-                case 0:
-                    push(1);
-                    make_real(op, 0.0);
-                    break;
-                case 1:
-                case 2:
-                    push(3);
-                    make_real(&op[-2], 0.0);
-                    make_real(&op[-1], 0.0);
-                    make_real(op, 0.0);
-                    break;
-                case 3:
-                    push(4);
-                    make_real(&op[-3], 0.0);
-                    make_real(&op[-2], 0.0);
-                    make_real(&op[-1], 0.0);
-                    make_real(op, 0.0);
-                    break;
-            }
-        } else {
-            *cont = 1;
+    check_op(1);
+    code = septransform(i_ctx_p, space, &use, &fake_stage);
+    if (code != 0)
+        return code;
+    if (!use) {
+        *cont = 0;
+        ref_stack_pop(&o_stack, 1);
+        op = osp;
+        switch(base) {
+            case 0:
+                push(1);
+                make_real(op, 0.0);
+                break;
+            case 1:
+            case 2:
+                push(3);
+                make_real(&op[-2], 0.0);
+                make_real(&op[-1], 0.0);
+                make_real(op, 0.0);
+                break;
+            case 3:
+                push(4);
+                make_real(&op[-3], 0.0);
+                make_real(&op[-2], 0.0);
+                make_real(&op[-1], 0.0);
+                make_real(op, 0.0);
+                break;
         }
+    } else {
+        *cont = 1;
+    }
     return 0;
 }
 static int sepvalidate(i_ctx_t *i_ctx_p, ref *space, float *values, int num_comps)
@@ -4930,6 +4931,7 @@ static int devicenbasecolor(i_ctx_t * i_ctx_p, ref *space, int base, int *cont)
         if (!r_is_array(&narray))
             return_error(gs_error_typecheck);
         n_comp = r_size(&narray);
+        check_op(n_comp);
         ref_stack_pop(&o_stack, n_comp);
         op = osp;
         switch(base) {
@@ -5312,12 +5314,15 @@ static int indexedrange(i_ctx_t * i_ctx_p, ref *space, float *ptr)
 static int indexedbasecolor(i_ctx_t * i_ctx_p, ref *space, int base, int *cont)
 {
     int code;
+    os_ptr op = osp;
 
     /* Usefully /Indexed can't be the base of any other space, so we know
      * the current space in the graphics state is this one.
      */
     gs_color_space *pcs;
     pcs = gs_currentcolorspace(igs);
+
+    check_op(1);
 
     /* Update the counters */
     *cont = 1;
@@ -5326,7 +5331,6 @@ static int indexedbasecolor(i_ctx_t * i_ctx_p, ref *space, int base, int *cont)
      * lookup.
      */
     if (pcs->params.indexed.use_proc) {
-        os_ptr op = osp;
         float *rval;
         int i, index;
 
@@ -5365,7 +5369,6 @@ static int indexedbasecolor(i_ctx_t * i_ctx_p, ref *space, int base, int *cont)
         gs_free_object(imemory, rval, "indexedbasecolor");
     } else {
         int i, index;
-        os_ptr op = osp;
         unsigned char *ptr = (unsigned char *)pcs->params.indexed.lookup.table.data;
 
         /* We have a string, start by retrieving the index from the op stack */
@@ -5599,9 +5602,10 @@ static int patterncomponent(i_ctx_t * i_ctx_p, ref *space, int *n)
 }
 static int patternbasecolor(i_ctx_t * i_ctx_p, ref *space, int base, int *cont)
 {
-    os_ptr op;
+    os_ptr op = osp;
     int i, components=0;
 
+    check_op(1);
     if (r_size(space) > 1) {
         const gs_color_space *  pcs = gs_currentcolorspace(igs);
         const gs_client_color * pcc = gs_currentcolor(igs);
@@ -5958,13 +5962,13 @@ static int labdomain(i_ctx_t * i_ctx_p, ref *space, float *ptr)
 
 static int labbasecolor(i_ctx_t * i_ctx_p, ref *space, int base, int *cont)
 {
-    os_ptr op;
+    os_ptr op = osp;
     int i, components=1;
 
     components = 3;
+    check_op(components);
     ref_stack_pop(&o_stack, components);
     op = osp;
-    components = 3;
     push(components);
     op -= components-1;
     for (i=0;i<components;i++) {
@@ -7439,7 +7443,7 @@ zcurrentgray(i_ctx_t * i_ctx_p)
     code = zcurrentcolor(i_ctx_p);
     if (code < 0)
         return code;
-    code = currentbasecolor(i_ctx_p, 0, istate->colorspace[0].array);
+    code = currentbasecolor(i_ctx_p, 0, istate->colorspace[0].orig_array_copy);
     return code;
 }
 static int
@@ -7454,7 +7458,7 @@ zcurrenthsbcolor(i_ctx_t * i_ctx_p)
     code = zcurrentcolor(i_ctx_p);
     if (code < 0)
         return code;
-    code = currentbasecolor(i_ctx_p, 1, istate->colorspace[0].array);
+    code = currentbasecolor(i_ctx_p, 1, istate->colorspace[0].orig_array_copy);
     return code;
 }
 static int
@@ -7469,7 +7473,7 @@ zcurrentrgbcolor(i_ctx_t * i_ctx_p)
     code = zcurrentcolor(i_ctx_p);
     if (code < 0)
         return code;
-    code = currentbasecolor(i_ctx_p, 2, istate->colorspace[0].array);
+    code = currentbasecolor(i_ctx_p, 2, istate->colorspace[0].orig_array_copy);
     return code;
 }
 static int
@@ -7484,7 +7488,7 @@ zcurrentcmykcolor(i_ctx_t * i_ctx_p)
     code = zcurrentcolor(i_ctx_p);
     if (code < 0)
         return code;
-    code = currentbasecolor(i_ctx_p, 3, istate->colorspace[0].array);
+    code = currentbasecolor(i_ctx_p, 3, istate->colorspace[0].orig_array_copy);
     return code;
 }
 
