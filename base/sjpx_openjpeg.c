@@ -518,15 +518,13 @@ static int decode_image(stream_jpxd_state * const state)
         return ERRC;
 
     /* calculate  total data */
-    bps = state->bpp * state->out_numcomps;
-
-    /* Overflow check, almost certainly superfluous, but let's be certain */
-    if (state->out_numcomps != 0 && bps / state->out_numcomps != state->bpp)
+    if (check_int_multiply(state->bpp, state->out_numcomps, &bps) < 0)
         return_error(gs_error_rangecheck);
 
-    rowbytes = state->width * bps;
-    /* Overflow check */
-    if ((bps != 0 && rowbytes / bps != state->width) || rowbytes > max_int - 8)
+    if (check_int_multiply(state->width, bps, &rowbytes) < 0)
+        return_error(gs_error_rangecheck);
+
+    if (rowbytes > max_int - 8)
         return_error(gs_error_rangecheck);
 
     rowbytes = (rowbytes + 7) / 8;
