@@ -207,7 +207,7 @@ s_block_read_process(stream_state * st, stream_cursor_read * ignore_pr,
     }
     /* get the block into the buffer */
     if (compression) {
-        unsigned long buflen = ROMFS_BLOCKSIZE;
+        unsigned long buflen = (pw->limit - pw->ptr) > ROMFS_BLOCKSIZE ? ROMFS_BLOCKSIZE : (pw->limit - pw->ptr);
         byte *dest = (pw->ptr + 1);	/* destination for unpack */
         int need_copy = false;
 
@@ -219,12 +219,13 @@ s_block_read_process(stream_state * st, stream_cursor_read * ignore_pr,
             /* the data afterward. INVARIANT: if the buffer is outside   */
             /* the cbuf, then the cbuf must be empty.			 */
             if (max_count < count) {
-#ifdef DEBUG
-                if ((sbufptr(s)) < s->cursor.r.limit)
+                if ((sbufptr(s)) < s->cursor.r.limit) {
                     emprintf(s->memory, "cbuf not empty as expected\n.");
-#endif
+                    return_error(gs_error_ioerror);
+                }
                 dest = s->cbuf;
                 need_copy = true;
+                buflen = s->cbsize > ROMFS_BLOCKSIZE ? ROMFS_BLOCKSIZE : s->cbsize;
             }
         }
         /* Decompress the data into this block */
