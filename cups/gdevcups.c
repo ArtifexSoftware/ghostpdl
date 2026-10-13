@@ -4678,7 +4678,7 @@ cups_set_color_info(gx_device *pdev)	/* I - Device info */
 	* mapping to XYZ or Lab, which are then converted as needed to
 	* the final representation...
 	*
-	* This code enforces a minimum output depth of 8 bits per
+	* This code enforces an output depth of 8 bits per
 	* component...
 	*/
 
@@ -4686,7 +4686,7 @@ cups_set_color_info(gx_device *pdev)	/* I - Device info */
 	cups->header.cupsNumColors = 3;
 #endif /* CUPS_RASTER_SYNCv1 */
 
-	if (cups->header.cupsBitsPerColor < 8)
+	if (cups->header.cupsBitsPerColor != 8)
           cups->header.cupsBitsPerColor = 8;
 
 	if (cups->header.cupsColorOrder != CUPS_ORDER_CHUNKED)
