@@ -38,7 +38,7 @@
 #include "store.h"
 
 /* Forward references */
-static int shading_param(const_os_ptr op, const gs_shading_t ** ppsh);
+static int shading_param(i_ctx_t *i_ctx_p, const_os_ptr op, const gs_shading_t ** ppsh);
 
 /* ---------------- Standard operators ---------------- */
 
@@ -79,7 +79,7 @@ zshfill(i_ctx_t *i_ctx_p)
     int code;
 
     check_op(1);
-    code = shading_param(op, &psh);
+    code = shading_param(i_ctx_p, op, &psh);
     if (code < 0 || (code = gs_shfill(igs, psh)) < 0)
         return code;
     pop(1);
@@ -106,7 +106,7 @@ zbuildshadingpattern(i_ctx_t *i_ctx_p)
     gs_pattern2_init(&templat);
     if ((code = read_matrix(imemory, op - 1, &mat)) < 0 ||
         (code = dict_uid_param(op2, &templat.uid, 1, imemory, i_ctx_p)) != 1 ||
-        (code = shading_param(op, &templat.Shading)) < 0 ||
+        (code = shading_param(i_ctx_p, op, &templat.Shading)) < 0 ||
         (code = int_pattern_alloc(&pdata, op2, imemory)) < 0
         )
         return_error((code < 0 ? code : gs_error_rangecheck));
@@ -125,19 +125,42 @@ zbuildshadingpattern(i_ctx_t *i_ctx_p)
 
 /* ------ Internal procedures ------ */
 
+static char *ShadingTypes[] = {
+    "gs_shading_A_t", "gs_shading_Cp_t", "gs_shading_FfGt_t", "gs_shading_Fb_t", "gs_shading_R_t", "gs_shading_LfGt_t", "gs_shading_Cp_t", "gs_shading_Tpp_t"
+};
+static int NumShadingTypes = 8;
+
 /* Get a shading parameter. */
 static int
-shading_param(const_os_ptr op, const gs_shading_t ** ppsh)
-{	/*
+shading_param(i_ctx_t *i_ctx_p, const_os_ptr op, const gs_shading_t ** ppsh)
+{
+    const char *tname;
+    int i;
+    /* This original comment is plainy incorrect.
+         *
          * Since shadings form a subclass hierarchy, we currently have
          * no way to check whether a structure is actually a shading.
-         */
+         *
+     * We can check the type of the structure, by checking its name. We do this in the loop
+     * after checking that the object is a structure and has the right flags.
+     */
     if (!r_is_struct(op) ||
         r_has_masked_attrs(op, a_execute, a_all)
         )
         return_error(gs_error_typecheck);
-    *ppsh = (gs_shading_t *) op->value.pstruct;
-    return 0;
+
+    if (op->value.pstruct == NULL)
+        return_error(gs_error_typecheck);
+    tname = gs_struct_type_name_string(gs_object_type(imemory, op->value.pstruct));
+    for (i=0;i<NumShadingTypes;i++) {
+        if (strlen(ShadingTypes[i]) == strlen(tname)) {
+            if (memcmp(tname, ShadingTypes[i], strlen(tname)) == 0) {
+                *ppsh = (gs_shading_t *) op->value.pstruct;
+                return 0;
+            }
+        }
+    }
+    return_error(gs_error_typecheck);
 }
 
 /* ---------------- Shading dictionaries ---------------- */
