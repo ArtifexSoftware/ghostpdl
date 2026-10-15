@@ -766,8 +766,10 @@ op_show_continue_dispatch(i_ctx_t *i_ctx_p, int npop, int code)
                     ) {
                     glyph_ref(imemory, glyph, op);
                     esp[2] = pfdata->BuildGlyph;
-                } else if (r_has_type(&pfdata->BuildChar, t_null))
+                } else if (r_has_type(&pfdata->BuildChar, t_null)) {
+                    pop(2);
                     goto err;
+                }
                 else if (chr == gs_no_char) {
                     /* glyphshow, reverse map the character */
                     /* through the Encoding */
@@ -782,8 +784,10 @@ op_show_continue_dispatch(i_ctx_t *i_ctx_p, int npop, int code)
                         if (!map_glyph_to_char(imemory, &gref,
                                                pencoding,
                                                (ref *) op)
-                            )
+                                               ) {
+                            pop(2);
                             goto err;
+                        }
                     }
                     esp[2] = pfdata->BuildChar;
                 } else {
