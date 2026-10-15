@@ -188,7 +188,7 @@ s_block_read_process(stream_state * st, stream_cursor_read * ignore_pr,
     uint max_count = pw->limit - pw->ptr;
     int status = 1;
     int compression = ((get_u32_big_endian(node) & 0x80000000) != 0) ? 1 : 0;
-    uint32_t filelen = get_u32_big_endian(node) & 0x7fffffff;	/* ignore compression bit */
+    uint32_t filelen = (get_u32_big_endian(node) & 0x7fffffff) - s->file_offset;	/* ignore compression bit */
     uint32_t blocks = (filelen+ROMFS_BLOCKSIZE-1) / ROMFS_BLOCKSIZE;
     uint32_t iblock = (s->position + s->file_offset + (s->cursor.r.limit + 1 - s->cbuf)) / ROMFS_BLOCKSIZE;
     uint32_t block_length = get_u32_big_endian(node+1+(2*iblock));
@@ -196,7 +196,7 @@ s_block_read_process(stream_state * st, stream_cursor_read * ignore_pr,
     unsigned const char *block_data = ((unsigned char *)node) + block_offset;
     int count = iblock < (blocks - 1) ? ROMFS_BLOCKSIZE : filelen - (ROMFS_BLOCKSIZE * iblock);
 
-    if (s->position + (s->cursor.r.limit - s->cbuf + 1) >= filelen || block_data == NULL)
+    if (s->position + (s->cursor.r.limit - s->cbuf + 1) >= filelen || iblock >= blocks || block_data == NULL)
         return EOFC;			/* at EOF */
     if (s->file_limit < S_FILE_LIMIT_MAX) {
         /* Adjust count for subfile limit */
