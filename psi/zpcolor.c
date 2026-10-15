@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -17,6 +17,7 @@
 /* Pattern color */
 #include "ghost.h"
 #include "oper.h"
+#include "dstack.h"	/* for systemdict */
 #include "gscolor.h"
 #include "gsmatrix.h"
 #include "gsstruct.h"
@@ -94,6 +95,8 @@ zbuildpattern1(i_ctx_t *i_ctx_p)
     int_pattern *pdata;
     gs_client_color cc_instance;
     ref *pPaintProc;
+    bool uses_transparency = false;
+    ref *allow_transparency;
 
     check_op(2);
     code = read_matrix(imemory, op, &mat);
@@ -117,9 +120,16 @@ zbuildpattern1(i_ctx_t *i_ctx_p)
     if (code < 0)
         return code;
 
-    code = dict_bool_param(op1, ".pattern_uses_transparency", 0, &templat.uses_transparency);
+    code = dict_bool_param(op1, ".pattern_uses_transparency", 0, &uses_transparency);
     if (code < 0)
         return code;
+
+    if (dict_find_string(systemdict, "ALLOWPSTRANSPARENCY", &allow_transparency) >= 0) {
+        if (r_has_type(allow_transparency, t_boolean) && allow_transparency->value.boolval != 0)
+            templat.uses_transparency = uses_transparency;
+    } else
+        templat.uses_transparency = false;
+
 
     code = dict_floats_param(imemory, op1, "BBox", 4, BBox, NULL);
     if (code < 0)
