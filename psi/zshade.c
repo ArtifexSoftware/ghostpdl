@@ -319,6 +319,7 @@ build_shading_function(i_ctx_t *i_ctx_p, const ref * op, gs_function_t ** ppfn,
             return code;
         if ((*ppfn)->params.m != num_inputs) {
             gs_function_free(*ppfn, true, mem);
+            *ppfn = 0;
             return_error(gs_error_rangecheck);
         }
     }
