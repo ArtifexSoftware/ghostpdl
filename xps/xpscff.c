@@ -424,7 +424,7 @@ xps_count_cff_index(byte *p, byte *e, int *countp)
         return 0;
     }
 
-    if (p + count * offsize > e)
+    if (p + (count + 1) * offsize > e)
     {
         gs_throw(-1, "not enough data for index offset table");
         return 0;
@@ -484,7 +484,7 @@ xps_find_cff_index(byte *p, byte *e, int idx, byte **pp, byte **ep)
         return 0;
     }
 
-    if (p + count * offsize > e)
+    if (p + (count + 1) * offsize > e)
     {
         gs_throw(-1, "not enough data for index offset table");
         return 0;
