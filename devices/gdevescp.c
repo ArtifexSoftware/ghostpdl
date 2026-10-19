@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -214,6 +214,16 @@ escp2_print_page(gx_device_printer *pdev, gp_file *prn_stream)
 
         width = ((pdev->width - (int)(dev_r_margin(pdev) * pdev->x_pixels_per_inch)) >> 3) - left;
 
+        /* The margins come from HWMargins, which can be set by the job. The
+         * compression below reads 'width' bytes from offset 'left' of each
+         * line, and out_size assumes no more than line_size bytes per line,
+         * so the region must lie within the raster line.
+         */
+        if (left < 0 || width < 0 || width > line_size - left) {
+            code = gs_note_error(gs_error_rangecheck);
+            goto xit;
+        }
+
         /*
         ** Print the page:
         */
@@ -314,7 +324,7 @@ escp2_print_page(gx_device_printer *pdev, gp_file *prn_stream)
                            ** walk forward, looking for matches:
                            */
 
-                           for( q++ ; *q == *p && q < in_end ; q++ ) {
+                           for( q++ ; q < in_end && *q == *p ; q++ ) {
                               if( (q-p) >= 128 ) {
                                  if( p > inp ) {
                                     count = p - inp;
@@ -426,7 +436,7 @@ xit:
 	if ( buf1 )
             gs_free(pdev->memory, (char *)buf1, in_size, 1, "escp2_print_page(buf1)");
         if ( buf2 )
-            gs_free(pdev->memory, (char *)buf2, in_size, 1, "escp2_print_page(buf2)");
+            gs_free(pdev->memory, (char *)buf2, out_size, 1, "escp2_print_page(buf2)");
         if (code < 0)
            return_error(code);
 
