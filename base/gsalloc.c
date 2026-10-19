@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -1853,6 +1853,10 @@ large_freelist_alloc(gs_ref_memory_t *mem, obj_size_t size)
     obj_header_t **ppfprev = &mem->freelists[LARGE_FREELIST_INDEX];
     size_t largest_size = 0;
 
+    /* Detect integer overflow when aligning the requested size */
+    if (aligned_size < size)
+        return 0;
+
     if (aligned_size > mem->largest_free_size)
         return 0;		/* definitely no block large enough */
 
@@ -1907,12 +1911,13 @@ alloc_obj(gs_ref_memory_t *mem, obj_size_t lsize, gs_memory_type_ptr_t pstype,
         obj_size_t asize =
             ((lsize + obj_align_mask) & -obj_align_mod) +
             sizeof(obj_header_t);
-        clump_t *cp =
-            alloc_acquire_clump(mem, asize + sizeof(clump_head_t), false,
-                                "large object clump");
+        clump_t *cp;
 
-        if (asize < lsize)
+        /* Detect integer overflow in the object or clump size */
+        if (asize < lsize || asize >= (obj_size_t)~sizeof(clump_head_t))
             return 0;
+        cp = alloc_acquire_clump(mem, asize + sizeof(clump_head_t), false,
+                                 "large object clump");
         if (cp == 0)
             return 0;
         cp->c_alone = true;
