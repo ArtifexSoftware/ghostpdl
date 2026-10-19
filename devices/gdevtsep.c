@@ -2076,10 +2076,9 @@ tiffsep_print_page(gx_device_printer * pdev, gp_file * file)
     int save_planes = pdev->num_planar_planes;
     const char *fmt;
     gs_parsed_file_name_t parsed;
-    int plane_count = 0;  /* quiet compiler */
     int factor = tfdev->downscale.downscale_factor;
     int dst_bpc = tfdev->BitsPerComponent;
-    gx_downscaler_t ds;
+    gx_downscaler_t ds = { NULL };
     int width = gx_downscaler_scale(tfdev->width, factor);
     int height = gx_downscaler_scale(tfdev->height, factor);
 
@@ -2226,8 +2225,6 @@ tiffsep_print_page(gx_device_printer * pdev, gp_file * file)
         size_t cmyk_raster = width * NUM_CMYK_COMPONENTS;
         int pixel, y;
         byte * sep_line;
-        int plane_index;
-        int offset_plane = 0;
 
         sep_line =
             gs_alloc_bytes(pdev->memory, cmyk_raster, "tiffsep_print_page");
@@ -2243,8 +2240,19 @@ tiffsep_print_page(gx_device_printer * pdev, gp_file * file)
 
         /* Write the page data. */
         {
-            gs_get_bits_params_t params;
+            gs_get_bits_params_t params = { 0 };
             int byte_width;
+            /* Bug 707365: The downscaler always needs to be told to produce all the
+             * components. If SeparationOrder and/or SeparationColorNames are at play
+             * then ncomp may be smaller than this - we might only be wanting to produce
+             * a single color component - but we have no way of telling the downscaler
+             * which ones we want. So always render all the components. This is actually
+             * what we had been doing pre the downscaler refactor anyway!
+             * Without a SeparationOrder the separations we output are the first
+             * num_comp planes, so those are all we need. With one, they (and the
+             * planes the composite is built from) can be any of the device's planes,
+             * found through separation_order_map. */
+            int num_planes = num_order > 0 ? pdev->color_info.num_components : num_comp;
 
             /* Return planar data */
             params.options = (GB_RETURN_POINTER | GB_RETURN_COPY |
@@ -2253,71 +2261,30 @@ tiffsep_print_page(gx_device_printer * pdev, gp_file * file)
             params.x_offset = 0;
             params.raster = bitmap_raster(width * pdev->color_info.depth);
 
-            if (num_order > 0) {
-                /* In this case, there was a specification for a separation
-                   color order, which indicates what colorants we will
-                   actually create individual separation files for.  We need
-                   to allocate for the standard colorants.  This is due to the
-                   fact that even when we specify a single spot colorant, we
-                   still create the composite CMYK output file. */
-                for (comp_num = 0; comp_num < num_std_colorants; comp_num++) {
-                    planes[comp_num] = gs_alloc_bytes(pdev->memory, raster_plane,
-                                                      "tiffsep_print_page");
-                    params.data[comp_num] = planes[comp_num];
-                    if (params.data[comp_num] == NULL) {
-                        code = gs_note_error(gs_error_VMerror);
-                        goto cleanup;
-                    }
-                }
-                offset_plane = num_std_colorants;
-                /* Now we need to make sure that we do not allocate extra
-                   planes if any of the colorants in the order list are
-                   one of the standard colorant names */
-                plane_index = plane_count = num_std_colorants;
-                for (comp_num = 0; comp_num < num_comp; comp_num++) {
-                    int temp_pos;
-
-                    temp_pos = tfdev->devn_params.separation_order_map[comp_num];
-                    if (temp_pos >= num_std_colorants) {
-                        /* We have one that is not a standard colorant name
-                           so allocate a new plane */
-                        planes[plane_count] = gs_alloc_bytes(pdev->memory, raster_plane,
-                                                        "tiffsep_print_page");
-                        /* Assign the new plane to the appropriate position */
-                        params.data[plane_index] = planes[plane_count];
-                        if (params.data[plane_index] == NULL) {
-                            code = gs_note_error(gs_error_VMerror);
-                            goto cleanup;
-                        }
-                        plane_count += 1;
-                    } else {
-                        /* Assign params.data with the appropriate std.
-                           colorant plane position */
-                        params.data[plane_index] = planes[temp_pos];
-                    }
-                    plane_index += 1;
-                }
-            } else {
-                /* Sep color order number was not specified so just render all
-                   the planes that we can */
-                for (comp_num = 0; comp_num < num_comp; comp_num++) {
-                    planes[comp_num] = gs_alloc_bytes(pdev->memory, raster_plane,
-                                                    "tiffsep_print_page");
-                    params.data[comp_num] = planes[comp_num];
-                    if (params.data[comp_num] == NULL) {
-                        code = gs_note_error(gs_error_VMerror);
-                        goto cleanup;
-                    }
+            /* We read the ordered separations from those planes, so each must
+               be one of them (not one the device could not image). */
+            for (comp_num = 0; comp_num < num_order; comp_num++) {
+                if (tfdev->devn_params.separation_order_map[comp_num] < 0 ||
+                    tfdev->devn_params.separation_order_map[comp_num] >= num_planes) {
+                    emprintf(tfdev->memory, "SeparationOrder names a separation the device cannot image\n");
+                    code = gs_note_error(gs_error_rangecheck);
+                    goto cleanup;
                 }
             }
-            /* Bug 707365: The downscaler always needs to be told to produce all the
-             * components. If SeparationOrder and/or SeparationColorNames are at play
-             * then ncomp may be smaller than this - we might only be wanting to produce
-             * a single color component - but we have no way of telling the downscaler
-             * which ones we want. So always render all the components. This is actually
-             * what we had been doing pre the downscaler refactor anyway! */
+
+            /* The downscaler writes every plane it renders, so give it a buffer
+               for each of them. */
+            for (comp_num = 0; comp_num < num_planes; comp_num++) {
+                planes[comp_num] = gs_alloc_bytes(pdev->memory, raster_plane,
+                                                "tiffsep_print_page");
+                params.data[comp_num] = planes[comp_num];
+                if (params.data[comp_num] == NULL) {
+                    code = gs_note_error(gs_error_VMerror);
+                    goto cleanup;
+                }
+            }
             code = gx_downscaler_init_planar(&ds, (gx_device *)pdev,
-                                             8, dst_bpc, num_comp,
+                                             8, dst_bpc, num_planes,
                                              &tfdev->downscale,
                                              &params);
             if (code < 0)
@@ -2371,21 +2338,9 @@ tiffsep_print_page(gx_device_printer * pdev, gp_file * file)
                 TIFFWriteScanline(tfdev->tiff_comp, (tdata_t)sep_line, y, 0);
             }
 cleanup:
-            if (num_order > 0) {
-                /* Free up the standard colorants if num_order was set.
-                   In this process, we need to make sure that none of them
-                   were the standard colorants.  plane_count should have
-                   the sum of the std. colorants plus any non-standard
-                   ones listed in separation color order */
-                for (comp_num = 0; comp_num < plane_count; comp_num++) {
-                    gs_free_object(pdev->memory, planes[comp_num],
-                                                    "tiffsep_print_page");
-                }
-            } else {
-                for (comp_num = 0; comp_num < num_comp; comp_num++) {
-                    gs_free_object(pdev->memory, planes[comp_num + offset_plane],
-                                                    "tiffsep_print_page");
-                }
+            for (comp_num = 0; comp_num < num_planes; comp_num++) {
+                gs_free_object(pdev->memory, planes[comp_num],
+                                                "tiffsep_print_page");
             }
             gx_downscaler_fin(&ds);
             gs_free_object(pdev->memory, sep_line, "tiffsep_print_page");
