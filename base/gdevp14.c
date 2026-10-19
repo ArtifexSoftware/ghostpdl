@@ -834,8 +834,9 @@ resolve_matte(pdf14_buf *maskbuf, byte *src_data, intptr_t src_planestride, intp
                  * resort to 64bit here. */
                 if (matte_alpha != 0 && matte_alpha != 0xffff) {
                     for (i = 0; i < src_profile->num_comps; i++) {
-                        int val = src_curr_ptr[i * src_planestride] - maskbuf->matte[i];
-                        int temp = (((int64_t)val) * 0xffff / matte_alpha) + maskbuf->matte[i];
+                        uint16_t matte = i >= maskbuf->matte_num_comps ? 0 : maskbuf->matte[i];
+                        int val = src_curr_ptr[i * src_planestride] - matte;
+                        int temp = (((int64_t)val) * 0xffff / matte_alpha) + matte;
 
                         /* clip */
                         if (temp > 0xffff)
@@ -865,7 +866,7 @@ resolve_matte(pdf14_buf *maskbuf, byte *src_data, intptr_t src_planestride, intp
                 byte matte_alpha = mask_tr_fn[*mask_curr_ptr];
                 if (matte_alpha != 0 && matte_alpha != 0xff) {
                     for (i = 0; i < src_profile->num_comps; i++) {
-                        byte matte = maskbuf->matte[i]>>8;
+                        byte matte = i >= maskbuf->matte_num_comps ? 0 : maskbuf->matte[i]>>8;
                         int val = src_curr_ptr[i * src_planestride] - matte;
                         int temp = ((((val * 0xff) << 8) / matte_alpha) >> 8) + matte;
 
