@@ -375,6 +375,16 @@ stc_print_page(gx_device_printer * pdev, gp_file *prn_stream)
 
    npass = sd->stc.escp_v / sd->stc.escp_u;
 
+/*
+ * escp_width is set by escp_Width, or derived from the margins. Each
+ * scanline is processed for that many pixels, but it is fetched at the
+ * width of the device, so escp_width must not exceed that width, and the
+ * scanline must hold at least the first 8 pixels.
+ */
+   if((sd->stc.escp_width < 1) || (sd->stc.escp_width > sd->width) ||
+      (gdev_prn_raster(sd) < sd->color_info.depth))
+      return_error(gs_error_rangecheck);
+
 /***
  *** Allocate dynamic memory
  ***/
@@ -385,6 +395,9 @@ stc_print_page(gx_device_printer * pdev, gp_file *prn_stream)
 
    prt_pixels        = sd->stc.escp_width;
    sd->stc.prt_size  = (prt_pixels+7)/8;
+/* rounding up to 8 pixels must not take us past the end of the scanline */
+   if((size_t)sd->stc.prt_size * sd->color_info.depth > ext_size)
+      sd->stc.prt_size = ext_size / sd->color_info.depth;
    prt_pixels        =  sd->stc.prt_size * 8;
 
    sd->stc.prt_scans  = (int)(sd->height -
@@ -3113,6 +3126,17 @@ stc_put_params(gx_device *pdev, gs_param_list *plist)
 
 #  undef stc_read_int
 
+/*
+ * escp_Band is the number of scanlines printed at once, it sizes the
+ * buffers in stc_print_page and is sent to the printer as a single byte.
+ */
+   if((sd->stc.flags & STCBAND) &&
+      (sd->stc.escp_m != 1) && (sd->stc.escp_m != 8) && (sd->stc.escp_m != 15) && (sd->stc.escp_m != 24)) {
+      code = gs_error_rangecheck;
+      param_signal_error(plist,"escp_Band",code);
+      error = error > code ? code : error;
+   }
+
    code = param_read_string(plist,"escp_Init",&sd->stc.escp_init);
    if(code == 0) sd->stc.flags |= STCINIT;
    error = error > code ? code : error;
@@ -3209,6 +3233,9 @@ stc_put_params(gx_device *pdev, gs_param_list *plist)
 
    code = gdev_prn_put_params(pdev, plist);
    error = error > code ? code : error;
+
+   if ((sd->stc.flags & STCWIDTH) && (sd->stc.escp_width < 1 || sd->stc.escp_width > sd->width))
+       error = gs_note_error(gs_error_rangecheck);
 
 /*
  * Arrrgh, writing BitsPerPixel is really *VERY* special:
