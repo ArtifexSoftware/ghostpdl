@@ -90,7 +90,7 @@
 
 #define lprn_device(dtype, procs, dname, xdpi, ydpi, lm, bm, rm, tm, color_bits,\
                     print_page_copies, image_out)\
-{        std_device_std_color_full_body(dtype, &procs, dname,\
+{        std_device_std_color_full_body_type(dtype, &procs, dname, &st_device_lprn,\
           (int)((long)(DEFAULT_WIDTH_10THS) * (xdpi) / 10),\
           (int)((long)(DEFAULT_HEIGHT_10THS) * (ydpi) / 10),\
           xdpi, ydpi, color_bits,\
@@ -103,7 +103,7 @@
 
 #define lprn_duplex_device(dtype, procs, dname, xdpi, ydpi, lm, bm, rm, tm, color_bits,\
                     print_page_copies, image_out)\
-{        std_device_std_color_full_body(dtype, &procs, dname,\
+{        std_device_std_color_full_body_type(dtype, &procs, dname, &st_device_lprn,\
           (int)((long)(DEFAULT_WIDTH_10THS) * (xdpi) / 10),\
           (int)((long)(DEFAULT_HEIGHT_10THS) * (ydpi) / 10),\
           xdpi, ydpi, color_bits,\
@@ -128,6 +128,8 @@ struct gx_device_lprn_s
     gx_prn_device_common;
     gx_lprn_device_common;
 };
+
+extern_st(st_device_lprn);
 
 #define ESC 0x1b		/* \033 */
 #define GS  0x1d		/* \035 */

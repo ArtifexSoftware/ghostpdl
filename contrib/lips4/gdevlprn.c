@@ -42,6 +42,11 @@
 
 #include "gdevlprn.h"
 
+gs_public_st_suffix_add0_final(st_device_lprn, gx_device_lprn,
+                               "gx_device_lprn", device_lprn_enum_ptrs,
+                               device_lprn_reloc_ptrs, gx_device_finalize,
+                               st_device_printer);
+
 /* ------ Get/put parameters ------ */
 
 /* Get parameters.  Laser Printer devices add several more parameters */
