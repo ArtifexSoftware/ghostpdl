@@ -3034,6 +3034,24 @@ int gx_downscaler_getbits(gx_downscaler_t *ds,
     return code;
 }
 
+/* The caller must give us a buffer for every plane we may write to: all
+ * the planes the downscaler was initialised with, or all the post color
+ * managed ones. */
+static int
+check_planar_output(const gx_downscaler_t *ds, const gs_get_bits_params_t *params)
+{
+    int i, n = ds->num_planes;
+
+    if (ds->apply_cm && (ds->early_cm || ds->post_cm_num_comps > n))
+        n = ds->post_cm_num_comps;
+
+    for (i = 0; i < n; i++)
+        if (params->data[i] == NULL)
+            return_error(gs_error_rangecheck);
+
+    return 0;
+}
+
 /* Planar case */
 int gx_downscaler_get_bits_rectangle(gx_downscaler_t      *ds,
                                      gs_get_bits_params_t *params,
@@ -3063,6 +3081,10 @@ int gx_downscaler_get_bits_rectangle(gx_downscaler_t      *ds,
             params->data[plane] = ds->scaled_data + (upfactor * plane + subrow) * ds->scaled_span;
         return 0;
     }
+
+    code = check_planar_output(ds, params);
+    if (code < 0)
+        return code;
 
     rect.p.x = 0;
     rect.p.y = (row/upfactor) * downfactor;
