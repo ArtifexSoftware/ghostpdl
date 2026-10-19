@@ -1727,7 +1727,7 @@ psd_write_image_data(psd_write_ctx *xc, gx_device_printer *pdev)
     psd_device *psd_dev = (psd_device *)pdev;
     int bpc = psd_dev->devn_params.bitspercomponent;
     size_t raster_plane = bitmap_raster(pdev->width * bpc);
-    byte *planes[GS_CLIENT_COLOR_MAX_COMPONENTS];
+    byte *planes[GS_CLIENT_COLOR_MAX_COMPONENTS] = { 0 };
     int code = 0;
     int i, j;
     byte *sep_line;
@@ -1735,6 +1735,7 @@ psd_write_image_data(psd_write_ctx *xc, gx_device_printer *pdev)
     int chan_idx;
     byte * unpacked;
     int num_comp = xc->num_channels;
+    int num_planes = pdev->color_info.num_components;
     gs_get_bits_params_t params = { 0 };
     gx_downscaler_t ds = { NULL };
     int octets_per_component = bpc >> 3;
@@ -1748,21 +1749,24 @@ psd_write_image_data(psd_write_ctx *xc, gx_device_printer *pdev)
     params.raster = bitmap_raster(pdev->width * pdev->color_info.depth);
 
     sep_line = gs_alloc_bytes(pdev->memory, octets_per_line, "psd_write_sep_line");
-
-    for (chan_idx = 0; chan_idx < num_comp; chan_idx++) {
-        int data_pos = xc->chnl_to_position[chan_idx];
-        planes[chan_idx] = gs_alloc_bytes(pdev->memory, raster_plane,
-                                        "psd_write_sep_line");
-        params.data[data_pos] = planes[chan_idx];
-        if (params.data[data_pos] == NULL)
-            return_error(gs_error_VMerror);
-    }
-
     if (sep_line == NULL)
         return_error(gs_error_VMerror);
 
+    /* The downscaler is asked for all the planes of the device (so that we
+     * get tags etc. correctly), and it will write every one of them, not just
+     * the ones we output. So we must give it a buffer for each of them. */
+    for (i = 0; i < num_planes; i++) {
+        planes[i] = gs_alloc_bytes(pdev->memory, raster_plane,
+                                   "psd_write_image_data");
+        if (planes[i] == NULL) {
+            code = gs_note_error(gs_error_VMerror);
+            goto cleanup;
+        }
+        params.data[i] = planes[i];
+    }
+
     code = gx_downscaler_init_planar(&ds, (gx_device *)pdev,
-                                     bpc, bpc, pdev->color_info.num_components,
+                                     bpc, bpc, num_planes,
                                      &psd_dev->downscale,
                                      &params);
     if (code < 0)
@@ -1775,7 +1779,7 @@ psd_write_image_data(psd_write_ctx *xc, gx_device_printer *pdev)
             goto cleanup;
         for (chan_idx = 0; chan_idx < num_comp; chan_idx++) {
             int data_pos = xc->chnl_to_position[chan_idx];
-            if (data_pos >= 0) {
+            if (data_pos >= 0 && data_pos < num_planes) {
 
                 unpacked = params.data[data_pos];
 
@@ -1814,10 +1818,8 @@ psd_write_image_data(psd_write_ctx *xc, gx_device_printer *pdev)
 cleanup:
     gx_downscaler_fin(&ds);
     gs_free_object(pdev->memory, sep_line, "psd_write_sep_line");
-    for (chan_idx = 0; chan_idx < num_comp; chan_idx++) {
-        gs_free_object(pdev->memory, planes[chan_idx],
-                                        "psd_write_image_data");
-    }
+    for (i = 0; i < num_planes; i++)
+        gs_free_object(pdev->memory, planes[i], "psd_write_image_data");
     return code;
 }
 
