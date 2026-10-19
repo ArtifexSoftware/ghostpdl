@@ -4431,6 +4431,7 @@ static int setdevicenspace(i_ctx_t * i_ctx_p, ref *devicenspace, int *stage, int
                 devn_cs->params.device_n.process_names = (char **)gs_alloc_bytes(devn_cs->params.device_n.mem->non_gc_memory, (size_t)devn_cs->params.device_n.num_process_names * sizeof(char *), "DeviceN Process Components array");
                 if (devn_cs->params.device_n.process_names == NULL)
                     return_error(gs_error_VMerror);
+                memset(devn_cs->params.device_n.process_names, 0x00, (size_t)devn_cs->params.device_n.num_process_names * sizeof(char *));
 
                 for (ix = 0;ix < r_size(parr);ix++) {
                     code = array_get(imemory, parr, ix, &name);
