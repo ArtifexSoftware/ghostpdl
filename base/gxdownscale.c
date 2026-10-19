@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -1788,12 +1788,24 @@ static int get_planar_line_for_trap(void *arg, unsigned char *buf)
      * the image. */
     if (ct->y == ct->height)
         ct->y = 0;
+    if (code < 0)
+        return code;
+
+    /* The line source may have returned pointers to its own data rather
+     * than copying into ours. ClapTrap reads from buf, so copy it there. */
+    buf2 = buf;
+    for (i = 0; i < nc; i++)
+    {
+        if (params.data[i] != buf2)
+            memcpy(buf2, params.data[i], ct->width);
+        buf2 += ct->width;
+    }
 
     return code;
 }
 
 static int check_trapping(gs_memory_t *memory, int trap_w, int trap_h,
-                          int num_comps, const int *comp_order)
+                          int num_comps, const int *comp_order, int src_bpc)
 {
     if (trap_w < 0 || trap_h < 0)
     {
@@ -1806,6 +1818,13 @@ static int check_trapping(gs_memory_t *memory, int trap_w, int trap_h,
         if (comp_order == NULL)
         {
             emprintf(memory, "Trapping cannot be used without comp_order being defined");
+            return_error(gs_error_rangecheck);
+        }
+
+        /* ClapTrap works on 8 bit data only. */
+        if (src_bpc != 8)
+        {
+            emprintf(memory, "Trapping is only supported for 8 bit data");
             return_error(gs_error_rangecheck);
         }
 
@@ -2274,6 +2293,7 @@ int gx_downscaler_init_planar_cm(gx_downscaler_t      *ds,
     ds->span              = span;
     ds->factor            = factor;
     ds->num_planes        = num_comps;
+    ds->num_comps         = num_comps;
     ds->src_bpc           = src_bpc;
     ds->dst_bpc           = dst_bpc;
     ds->scaled_data       = NULL;
@@ -2420,9 +2440,9 @@ int gx_downscaler_init_planar_cm(gx_downscaler_t      *ds,
 #endif
 
     code = check_trapping(dev->memory, params->trap_w, params->trap_h,
-                          num_comps, params->trap_order);
+                          num_comps, params->trap_order, src_bpc);
     if (code < 0)
-        return code;
+        goto cleanup;
 
     if (params->trap_w > 0 || params->trap_h > 0) {
         liner_claptrap_planar *ct_liner;
@@ -2764,9 +2784,9 @@ gx_downscaler_init_cm_halftone(gx_downscaler_t      *ds,
 #endif
 
     code = check_trapping(dev->memory, params->trap_w, params->trap_h,
-                          num_comps, params->trap_order);
+                          num_comps, params->trap_order, src_bpc);
     if (code < 0)
-        return code;
+        goto cleanup;
 
     if (params->trap_w > 0 || params->trap_h > 0) {
         liner_claptrap *ct_liner;
