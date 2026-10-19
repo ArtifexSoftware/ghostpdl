@@ -275,7 +275,7 @@ acquire_cid_system_info(ref *psia, const ref *op)
         return 1;
     }
     if (r_has_type(prcidsi, t_dictionary)) {
-        make_array(psia, a_readonly, 1, prcidsi);
+        make_array(psia, a_readonly | avm_local, 1, prcidsi);
         return 0;
     }
     if (!r_is_array(prcidsi))

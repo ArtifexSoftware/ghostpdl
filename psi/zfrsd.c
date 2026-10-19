@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -65,7 +65,7 @@ zrsdparams(i_ctx_t *i_ctx_p)
         if (!r_is_array(pFilter)) {
             if (!r_has_type(pFilter, t_name))
                 return_error(gs_error_typecheck);
-            make_array(&filter1_array, a_readonly, 1, pFilter);
+            make_array(&filter1_array, a_readonly | avm_local, 1, pFilter);
             pFilter = &filter1_array;
         }
     } else
@@ -75,7 +75,7 @@ zrsdparams(i_ctx_t *i_ctx_p)
         dict_find_string(op, "DecodeParms", &pDecodeParms) > 0
         ) {
         if (pFilter == &filter1_array) {
-            make_array(&parms1_array, a_readonly, 1, pDecodeParms);
+            make_array(&parms1_array, a_readonly | avm_local, 1, pDecodeParms);
             pDecodeParms = &parms1_array;
         } else if (!r_is_array(pDecodeParms))
             return_error(gs_error_typecheck);
