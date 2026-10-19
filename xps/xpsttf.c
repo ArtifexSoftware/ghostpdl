@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -139,6 +139,7 @@ xps_true_callback_glyph_name(gs_font *pfont, gs_glyph glyph, gs_const_string *ps
 
     int table_length;
     int table_offset;
+    int code;
 
     ulong format;
     int numGlyphs;
@@ -173,11 +174,17 @@ xps_true_callback_glyph_name(gs_font *pfont, gs_glyph glyph, gs_const_string *ps
         return gs_throw(-1, "no post table");
 
     /* this shoudn't happen but... */
-    if ( table_length == 0 )
-        return gs_throw(-1, "zero-size post table");
+    /* The post table header is 32 bytes, less than that is
+     * definitely an invalid table.
+     */
+    if ( table_length < 32 )
+        return gs_throw(-1, "post table too small");
 
-    ((gs_font_type42 *)pfont)->data.string_proc((gs_font_type42 *)pfont,
+    code = ((gs_font_type42 *)pfont)->data.string_proc((gs_font_type42 *)pfont,
                                                 table_offset, table_length, &postp);
+    if (code < 0)
+        return gs_rethrow(code, "cannot read post table");
+
     format = u32(postp);
 
     /* Format 1.0 (mac encoding) is a simple table see the TT spec.
@@ -208,6 +215,10 @@ xps_true_callback_glyph_name(gs_font *pfont, gs_glyph glyph, gs_const_string *ps
         memcpy((byte *)pstr->data, buf, pstr->size);
         return 0;
     }
+
+    /* Format 2.0 has a 2 byte number of glyphs after the header */
+    if ( table_length < 34 )
+        return gs_throw(-1, "post table format error");
 
     /* skip over the post header */
     numGlyphs = (int)u16(postp + 32);
@@ -246,6 +257,11 @@ xps_true_callback_glyph_name(gs_font *pfont, gs_glyph glyph, gs_const_string *ps
 
         /* 0 - 257 lives in the mac table above */
         glyph_name_index -= 258;
+
+        /* The pascal strings start after the numGlyphs index entries,
+         * which a damaged table may not have room for. */
+        if (pascal_stringp >= postp + table_length)
+            return gs_throw(-1, "data out of range");
 
         /* The string we want is the index'th pascal string,
          * so we "hop" to each length byte "index" times. */

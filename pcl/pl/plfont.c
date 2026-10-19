@@ -448,11 +448,21 @@ pl_glyph_name(gs_font * pfont, gs_glyph glyph, gs_const_string * pstr)
             const byte *pascal_stringp = postp + 34 + (numGlyphs * 2);
             /* 0 - 257 lives in the mac table above */
             glyph_name_index -= 258;
+            /* The pascal strings start after the numGlyphs index entries,
+               which a damaged table may not have room for. */
+            if (pascal_stringp >= postp + table_length) {
+                dmprintf(pfont->memory, "data out of range\n");
+                return -1;
+            }
             /* The string we want is the index'th pascal string,
                so we "hop" to each length byte "index" times. */
             while (glyph_name_index > 0) {
                 pascal_stringp += ((int)(*pascal_stringp) + 1);
                 glyph_name_index--;
+                if (pascal_stringp >= postp + table_length) {
+                    dmprintf(pfont->memory, "data out of range\n");
+                    return -1;
+                }
             }
             /* length byte */
             pstr->size = (int)(*pascal_stringp);
