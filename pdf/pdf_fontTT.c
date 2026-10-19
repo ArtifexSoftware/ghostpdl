@@ -688,7 +688,7 @@ error:
     pdfi_countdown(obj);
     obj = NULL;
     if (font_dict != NULL) {
-        if (pdfi_dict_get(ctx, font_dict, ".Path", &obj) >= 0)
+        if (pdfi_dict_get_type(ctx, font_dict, ".Path", PDF_STRING, &obj) >= 0)
         {
             char fname[gp_file_name_sizeof + 1];
             pdf_string *fobj = (pdf_string *)obj;

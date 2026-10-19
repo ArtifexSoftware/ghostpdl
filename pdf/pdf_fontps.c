@@ -480,7 +480,7 @@ ps_font_def_func(gs_memory_t *mem, pdf_ps_ctx_t *s, byte *buf, byte *bufend)
                   if (s->cur[0].size > 0 && pdf_ps_obj_has_type(&s->cur[0], PDF_PS_OBJ_ARRAY)) {
                       int i, j;
                       double bbox[4] = { 0, 0, 1000, 1000 };
-                      if (pdf_ps_obj_has_type(&s->cur[0].val.arr[0], PDF_PS_OBJ_ARRAY)) { /* This is (probably) a Blend/FontBBox entry */
+                      if (pdf_ps_obj_has_type(&s->cur[0].val.arr[0], PDF_PS_OBJ_ARRAY) && s->cur[0].size > 0) { /* This is (probably) a Blend/FontBBox entry */
                           code = pdfi_array_alloc(s->pdfi_ctx, s->cur[0].size, &priv->u.t1.blendfontbbox);
                           if (code >= 0) {
                               pdfi_countup(priv->u.t1.blendfontbbox);
@@ -488,7 +488,7 @@ ps_font_def_func(gs_memory_t *mem, pdf_ps_ctx_t *s, byte *buf, byte *bufend)
                                   pdf_ps_stack_object_t *arr = &s->cur[0].val.arr[i];
                                   pdf_array *parr = NULL;
                                   pdf_num *n;
-                                  if (pdf_ps_obj_has_type(arr, PDF_PS_OBJ_ARRAY)) {
+                                  if (pdf_ps_obj_has_type(arr, PDF_PS_OBJ_ARRAY) && arr->size > 0) {
                                       code = pdfi_array_alloc(s->pdfi_ctx, arr->size, &parr);
                                       if (code < 0)
                                           break;
@@ -779,7 +779,7 @@ ps_font_def_func(gs_memory_t *mem, pdf_ps_ctx_t *s, byte *buf, byte *bufend)
               break;
           case 14:
               if (pdf_ps_name_cmp(&s->cur[-1], "BlendAxisTypes")) {
-                  if (pdf_ps_obj_has_type(&s->cur[0], PDF_PS_OBJ_ARRAY)) {
+                  if (pdf_ps_obj_has_type(&s->cur[0], PDF_PS_OBJ_ARRAY) && s->cur[0].size > 0) {
                       int i, size = s->cur[0].size > 16 ? 16 : s->cur[0].size;
                       code = pdfi_array_alloc(s->pdfi_ctx, size, &priv->u.t1.blendaxistypes);
                       if (code >= 0) {
@@ -823,6 +823,8 @@ ps_font_def_func(gs_memory_t *mem, pdf_ps_ctx_t *s, byte *buf, byte *bufend)
                                       pdf_num *n;
 
                                       arr3 = &arr2->val.arr[j];
+                                      if (!pdf_ps_obj_has_type(arr3, PDF_PS_OBJ_ARRAY))
+                                          continue;
                                       code = pdfi_array_alloc(s->pdfi_ctx, arr3->size, &parr3);
                                       if (code < 0)
                                           break;
@@ -833,7 +835,7 @@ ps_font_def_func(gs_memory_t *mem, pdf_ps_ctx_t *s, byte *buf, byte *bufend)
                                               if (code >= 0)
                                                   n->value.i = arr3->val.arr[k].val.i;
                                           }
-                                          else if (pdf_ps_obj_has_type(&arr1->val.arr[i], PDF_PS_OBJ_FLOAT)) {
+                                          else if (pdf_ps_obj_has_type(&arr3->val.arr[k], PDF_PS_OBJ_FLOAT)) {
                                               code = pdfi_object_alloc(s->pdfi_ctx, PDF_REAL, 0, (pdf_obj **)&n);
                                               if (code >= 0)
                                                   n->value.d = arr3->val.arr[k].val.f;
@@ -871,7 +873,7 @@ ps_font_def_func(gs_memory_t *mem, pdf_ps_ctx_t *s, byte *buf, byte *bufend)
 
           case 20:
               if (pdf_ps_name_cmp(&s->cur[-1], "BlendDesignPositions")) {
-                  if (pdf_ps_obj_has_type(&s->cur[0], PDF_PS_OBJ_ARRAY)) {
+                  if (pdf_ps_obj_has_type(&s->cur[0], PDF_PS_OBJ_ARRAY) && s->cur[0].size > 0) {
                       int size = s->cur[0].size > 16 ? 16 : s->cur[0].size;
                       code = pdfi_array_alloc(s->pdfi_ctx, size, &priv->u.t1.blenddesignpositions);
                       if (code >= 0) {
@@ -881,7 +883,7 @@ ps_font_def_func(gs_memory_t *mem, pdf_ps_ctx_t *s, byte *buf, byte *bufend)
                           for (i = 0; i < size && code >= 0; i++) {
                               pdf_ps_stack_object_t *so = &s->cur[0].val.arr[i];
 
-                              if (pdf_ps_obj_has_type(so, PDF_PS_OBJ_ARRAY)) {
+                              if (pdf_ps_obj_has_type(so, PDF_PS_OBJ_ARRAY) && so->size > 0) {
                                   pdf_array *sa;
                                   code = pdfi_array_alloc(s->pdfi_ctx, so->size, &sa);
                                   if (code >= 0) {
