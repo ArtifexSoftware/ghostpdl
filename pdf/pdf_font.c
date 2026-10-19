@@ -247,7 +247,7 @@ pdfi_open_CIDFont_substitute_file(pdf_context *ctx, pdf_dict *font_dict, pdf_dic
     pdf_name *cidname = NULL;
     gs_const_string fname;
 
-    (void)pdfi_dict_get(ctx, font_dict, "BaseFont", (pdf_obj **)&cidname);
+    (void)pdfi_dict_get_type(ctx, font_dict, "BaseFont", PDF_NAME, (pdf_obj **)&cidname);
 
     if (fallback == true) {
         pdf_string *mname = NULL;

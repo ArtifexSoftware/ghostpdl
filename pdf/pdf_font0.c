@@ -241,7 +241,7 @@ int pdfi_read_type0_font(pdf_context *ctx, pdf_dict *font_dict, pdf_dict *stream
     pdfi_countdown(n);
 #endif
 
-    code = pdfi_dict_get(ctx, font_dict, "BaseFont", (pdf_obj **)&basefont);
+    code = pdfi_dict_get_type(ctx, font_dict, "BaseFont", PDF_NAME, (pdf_obj **)&basefont);
     if (code < 0) {
         basefont = NULL;
     }
