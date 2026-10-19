@@ -199,7 +199,7 @@ xps_find_sfnt_table(xps_font_t *font, const char *name, int *lengthp)
         {
             int ofs = u32(entry + 8);
             int len = u32(entry + 12);
-            if (ofs < 0 || len < 0 || len + ofs < 0 || len + ofs > font->length)
+            if (ofs < 0 || len < 0 || ofs > font->length || len > font->length - ofs)
             {
                 gs_warn("table length invalid");
                 return -1;
@@ -712,8 +712,12 @@ int
 xps_encode_font_char(xps_font_t *font, int code)
 {
     int gid = xps_encode_font_char_imp(font, code);
-    if (gid == 0 && font->usepua)
+    if (gid <= 0 && font->usepua)
         gid = xps_encode_font_char_imp(font, 0xF000 | code);
+    /* A failed lookup returns an error code, and the 32-bit cmap formats
+     * can map to values above max_int: neither is a glyph index. */
+    if (gid < 0)
+        gid = 0;
     return gid;
 }
 
@@ -740,8 +744,9 @@ xps_measure_font_glyph(xps_context_t *ctx, xps_font_t *font, int gid, xps_glyph_
     hadv = 500;
     vadv = -1000;
     vorg = 1000;
+    vtop = 0;
 
-    if (gid > (max_int / 4) - 4) {
+    if (gid < 0 || gid > (max_int / 4) - 4) {
         mtx->hadv = 0;
         mtx->vadv = 0;
         mtx->vorg = 0;
@@ -772,11 +777,12 @@ xps_measure_font_glyph(xps_context_t *ctx, xps_font_t *font, int gid, xps_glyph_
         return;
     }
 
+    /* n (numberOfHMetrics) can be 0, which leaves idx at -1 */
     idx = gid;
     if (idx > n - 1)
         idx = n - 1;
 
-    if (idx * 4 + 2 <= len)
+    if (idx >= 0 && idx * 4 + 2 <= len)
         hadv = u16(font->data + ofs + idx * 4);
     vadv = 0;
 
@@ -815,7 +821,7 @@ xps_measure_font_glyph(xps_context_t *ctx, xps_font_t *font, int gid, xps_glyph_
         if (idx > n - 1)
             idx = n - 1;
 
-        if (idx * 4 + 2 <= len) {
+        if (idx >= 0 && idx * 4 + 4 <= len) {
             vadv = u16(font->data + ofs + idx * 4);
             vtop = u16(font->data + ofs + idx * 4 + 2);
         } else
@@ -823,7 +829,7 @@ xps_measure_font_glyph(xps_context_t *ctx, xps_font_t *font, int gid, xps_glyph_
 
         glyf = xps_find_sfnt_table(font, "glyf", &glyf_len);
         loca = xps_find_sfnt_table(font, "loca", &loca_len);
-        if (head > 0 && glyf > 0 && loca > 0 && head_len >= 42)
+        if (head > 0 && glyf > 0 && loca > 0 && head_len >= 52)
         {
             format = u16(font->data + head + 50); /* indexToLocaFormat */
 
@@ -841,7 +847,7 @@ xps_measure_font_glyph(xps_context_t *ctx, xps_font_t *font, int gid, xps_glyph_
                         break;
                     ofs = u32(font->data + loca + gid * 4);
                 }
-                if (ofs > 0 && ofs + 8 + 4 <= glyf_len)
+                if (ofs > 0 && ofs <= glyf_len - (8 + 4))
                 {
                     ymax = u16(font->data + glyf + ofs + 8); /* yMax */
 
