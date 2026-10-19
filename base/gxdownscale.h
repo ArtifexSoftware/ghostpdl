@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -206,6 +206,9 @@ int gx_downscaler_getbits(gx_downscaler_t *ds,
                           byte            *out_data,
                           int              row);
 
+/* params->data[] must hold a buffer for every plane the downscaler was
+ * initialised with (or, with color management, every post color managed
+ * plane), as any of them may be written to. A NULL one gives a rangecheck. */
 int gx_downscaler_get_bits_rectangle(gx_downscaler_t      *ds,
                                      gs_get_bits_params_t *params,
                                      int                   row);
