@@ -940,9 +940,18 @@ lips4c_output_page(gx_device_printer * pdev, gp_file * prn_stream)
     int nBytesPerLine = gdev_prn_raster(pdev);
     int Xpixel = nBytesPerLine / num_components;
     int lnum = 0;
-    size_t Bufsize1 = Xpixel * num_components + (Xpixel * num_components + 127) * 129 / 128;
-    size_t Bufsize2 = (Xpixel * num_components + (Xpixel * num_components + 127) * 129 / 128) * NUM_LINES_4C;
-    size_t Bufsize3 = Xpixel * num_components * 2;
+    size_t Bufsize1, Bufsize2, Bufsize3;
+
+    /* Ensure the buffer size calculations below, and the int lengths used
+       within those buffers by lips4c_write_raster, will not overflow.
+       TotalBuff holds NUM_LINES_4C compressed lines, each a little over
+       twice the raster. */
+    if (nBytesPerLine < 0 || nBytesPerLine > max_int / NUM_LINES_4C / 3)
+        return_error(gs_error_rangecheck);
+
+    Bufsize1 = Xpixel * num_components + (Xpixel * num_components + 127) * 129 / 128;
+    Bufsize2 = Bufsize1 * NUM_LINES_4C;
+    Bufsize3 = Xpixel * num_components * 2;
 
     /* Memory Allocate */
     if (!(pBuff = (byte *) gs_malloc(pdev->memory->non_gc_memory, nBytesPerLine, sizeof(byte), "lips4c_compress_output_page(pBuff)")))
