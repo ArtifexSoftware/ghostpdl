@@ -409,10 +409,10 @@ pattern_paint_finish(i_ctx_t *i_ctx_p)
 #if 0
         dmlprintf1(imemory, "PaintProc left %d extra on operator stack!\n", o_stack_adjust);
 #endif
-        /* Take care here: if anything is added after this that may access the op stack,
-           this needs to be ref_stack_pop() rather than pop().
+        /* We have to use ref_stack_pop() here, rather than plain pop() because badly behaved
+           PaintProcs can leave enough extra objects on the stack to trigger a new stack block.
          */
-        pop(o_stack_adjust);
+        ref_stack_pop(&o_stack, o_stack_adjust);
     }
     esp -= 7;
     pattern_paint_cleanup_core(i_ctx_p, 0);
