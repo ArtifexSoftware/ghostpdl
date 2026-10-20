@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -23,6 +23,7 @@
 #include "gscolor2.h"
 #include "gscrd.h"
 #include "gscrdp.h"
+#include "gzstate.h"
 #include "estack.h"
 #include "ialloc.h"
 #include "idict.h"
@@ -300,10 +301,15 @@ cie_cache_joint(i_ctx_t *i_ctx_p, const ref_cie_render_procs * pcrprocs,
     if (code < 0)
         return code;
     /* When we're done, deallocate the procs and complete the caches. */
-    check_estack(3);
+    check_estack(4);
+
     code = cie_cache_push_finish(i_ctx_p, cie_tpqr_finish, imem, pgs);
     if (code < 0)
         return code;
+
+    esp++;
+    make_istruct_new(esp, a_readonly, pjc);
+    rc_increment(pjc);
 
     *++esp = pqr_procs;
     space = r_space(&pqr_procs);
@@ -371,14 +377,19 @@ cie_tpqr_finish(i_ctx_t *i_ctx_p)
 {
     os_ptr op = osp;
     gs_gstate *pgs = r_ptr(op, gs_gstate);
+    gx_cie_joint_caches *pjc = r_ptr(op - 1, gx_cie_joint_caches);
     gs_cie_render *pcrd =
         (gs_cie_render *)gs_currentcolorrendering(pgs);  /* break const */
     int code;
 
-    ifree_ref_array(op - 1, "cie_tpqr_finish");
+    if (pgs->cie_joint_caches != pjc) {
+        return_error(gs_error_undefinedresult);
+    }
+    rc_decrement(pjc, "cie_tpqr_finish");
+    ifree_ref_array(op - 2, "cie_tpqr_finish");
     pcrd->TransformPQR = TransformPQR_from_cache;
     code = gs_cie_cs_complete(pgs, false);
-    pop(2);
+    pop(3);
     return code;
 }
 
