@@ -58,14 +58,16 @@ zbuildfont0(i_ctx_t *i_ctx_p)
     gs_type0_data data;
     ref fdepvector;
     ref *pprefenc;
-    gs_font_type0 *pfont;
+    gs_font_type0 *pfont = NULL;
     font_data *pdata;
     ref save_FID;
     int i;
     int code = 0;
+    avm_space usevm, currentvm = ialloc_space(idmemory);
 
     check_op(2);
     check_type(*op, t_dictionary);
+    usevm = r_space(op);
     {
         ref *pfmaptype;
         ref *pfdepvector;
@@ -114,6 +116,7 @@ zbuildfont0(i_ctx_t *i_ctx_p)
                 return_error(gs_error_invalidfont);
         }
     }
+    ialloc_set_space(idmemory, usevm);
     switch (data.FMapType) {
         case fmap_escape:
         case fmap_double_escape:	/* need EscChar */
@@ -148,7 +151,7 @@ zbuildfont0(i_ctx_t *i_ctx_p)
             ;
     }
     if (code < 0)
-        return code;
+        goto fail;
     /*
      * Save the old FID in case we have to back out.
      * build_gs_font will return an error if there is a FID entry
@@ -174,7 +177,7 @@ zbuildfont0(i_ctx_t *i_ctx_p)
                              bf_options_none);
     }
     if (code != 0)
-        return code;
+         goto done;
     /* Fill in the rest of the basic font data. */
     pfont->procs.init_fstack = gs_type0_init_fstack;
     pfont->procs.define_font = ztype0_define_font;
@@ -252,6 +255,8 @@ zbuildfont0(i_ctx_t *i_ctx_p)
     }
     pfont->data = data;
     code = define_gs_font(i_ctx_p, (gs_font *) pfont);
+    ialloc_set_space(idmemory, currentvm);
+done:
     if (code >= 0)
         return code;
 fail:
@@ -266,7 +271,9 @@ fail:
         idict_undef(op, &rnfid);
     } else
         idict_put_string(op, "FID", &save_FID);
-    gs_free_object(pfont->memory, pfont, "buildfont0(font)");
+    if (pfont)
+        gs_free_object(pfont->memory, pfont, "buildfont0(font)");
+    ialloc_set_space(idmemory, currentvm);
     return code;
 }
 /* If a newly defined or scaled composite font had to scale */
