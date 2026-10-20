@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -117,7 +117,7 @@ zgstate(i_ctx_t *i_ctx_p)
 
     int code = gstate_check_space(i_ctx_p, istate, icurrent_space);
     igstate_obj *pigo;
-    gs_gstate *pnew;
+    gs_gstate *pnew, *pcurr = igs;
     int_gstate *isp;
 
     if (code < 0)
@@ -125,7 +125,15 @@ zgstate(i_ctx_t *i_ctx_p)
     pigo = ialloc_struct(igstate_obj, &st_igstate_obj, "gstate");
     if (pigo == 0)
         return_error(gs_error_VMerror);
-    pnew = gs_gstate_copy(igs, imemory);
+    /* Specifically for bug #709844 which does a 'gstate' during a pattern PaintProc
+     * while the device is a pattern clist accumulator. Then later deliberately
+     * uses setgstate to point to the now defunct device.
+     * If we're in a pattern clist, return the state before we started running the
+     * PaintProc.
+     */
+    while(gx_device_is_pattern_clist(pcurr->device))
+        pcurr = pcurr->saved;
+    pnew = gs_gstate_copy(pcurr, imemory);
     if (pnew == 0) {
         ifree_object(pigo, "gstate");
         return_error(gs_error_VMerror);
