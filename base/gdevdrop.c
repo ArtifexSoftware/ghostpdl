@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2024 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -1146,6 +1146,11 @@ mem_transform_pixel_region_render_portrait_np(gx_device *dev, mem_transform_pixe
 static int
 mem_transform_pixel_region_render_portrait_planar(gx_device *dev, mem_transform_pixel_region_state_t *state, const unsigned char **buffer, int data_x, gx_cmapper_t *cmapper, const gs_gstate *pgs)
 {
+    /* Bug 709846 */
+    if (state->clip.q.x > dev->width)
+        state->clip.q.x = dev->width;
+    if (state->clip.q.y > dev->height)
+        state->clip.q.y = dev->height;
     switch(state->spp) {
     case 1:
         return mem_transform_pixel_region_render_portrait_1p(dev, state, buffer, data_x, cmapper, pgs);
@@ -1250,6 +1255,11 @@ mem_transform_pixel_region_render_portrait_1to1_n(gx_device *dev, mem_transform_
 static int
 mem_transform_pixel_region_render_portrait_1to1(gx_device *dev, mem_transform_pixel_region_state_t *state, const unsigned char **buffer, int data_x, gx_cmapper_t *cmapper, const gs_gstate *pgs)
 {
+    /* Bug 709846 */
+    if (state->clip.q.x > dev->width)
+        state->clip.q.x = dev->width;
+    if (state->clip.q.y > dev->height)
+        state->clip.q.y = dev->height;
     if (!cmapper->direct)
         return mem_transform_pixel_region_render_portrait(dev, state, buffer, data_x, cmapper, pgs);
     switch(state->spp) {
@@ -1682,6 +1692,11 @@ mem_transform_pixel_region_render_landscape_n(gx_device *dev, mem_transform_pixe
 static int
 mem_transform_pixel_region_render_landscape(gx_device *dev, mem_transform_pixel_region_state_t *state, const unsigned char **buffer, int data_x, gx_cmapper_t *cmapper, const gs_gstate *pgs)
 {
+    /* Bug 709846 */
+    if (state->clip.q.x > dev->width)
+        state->clip.q.x = dev->width;
+    if (state->clip.q.y > dev->height)
+        state->clip.q.y = dev->height;
     switch (state->spp) {
     case 1:
         return mem_transform_pixel_region_render_landscape_1(dev, state, buffer, data_x, cmapper, pgs);
@@ -1807,6 +1822,11 @@ mem_transform_pixel_region_render_landscape_np(gx_device *dev, mem_transform_pix
 static int
 mem_transform_pixel_region_render_landscape_planar(gx_device *dev, mem_transform_pixel_region_state_t *state, const unsigned char **buffer, int data_x, gx_cmapper_t *cmapper, const gs_gstate *pgs)
 {
+    /* Bug 709846 */
+    if (state->clip.q.x > dev->width)
+        state->clip.q.x = dev->width;
+    if (state->clip.q.y > dev->height)
+        state->clip.q.y = dev->height;
     switch (state->spp) {
     case 1:
         return mem_transform_pixel_region_render_landscape_1p(dev, state, buffer, data_x, cmapper, pgs);
