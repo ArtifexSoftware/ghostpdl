@@ -1852,10 +1852,34 @@ e:	param_signal_error(plist, param_name, ecode);\
     }
 
     BEGIN_ARRAY_PARAM(param_read_float_array, "Margins", ma, 2, me) {
-        break;
+        /* Don't permit negative margins */
+        if (ma.data[0] < 0 || ma.data[1] < 0)
+            ecode = gs_note_error(gs_error_rangecheck);
+        /* or margins which exceed the maximum dimensions */
+#define max_coord (max_fixed / fixed_1)
+#if max_coord < max_int
+        else
+            if (ma.data[0] > max_coord || ma.data[1] > max_coord)
+                ecode = gs_note_error(gs_error_limitcheck);
+#endif
+#undef max_coord
+            else
+                break;
     } END_ARRAY_PARAM(ma, me);
     BEGIN_ARRAY_PARAM(param_read_float_array, ".HWMargins", hwma, 4, hwme) {
-        break;
+        /* Don't permit negative hardware margins */
+        if (hwma.data[0] < 0 || hwma.data[1] < 0 || hwma.data[2] < 0 || hwma.data[3] < 0)
+            ecode = gs_note_error(gs_error_rangecheck);
+        /* or margins which exceed the maximum dimensions */
+#define max_coord (max_fixed / fixed_1)
+#if max_coord < max_int
+        else
+            if (hwma.data[0] > max_coord || hwma.data[1] > max_coord || hwma.data[2] > max_coord || hwma.data[3] > max_coord)
+                ecode = gs_note_error(gs_error_limitcheck);
+#endif
+#undef max_coord
+            else
+                break;
     } END_ARRAY_PARAM(hwma, hwme);
     switch (code = param_read_bool(plist, (param_name = ".IgnoreNumCopies"), &ignc)) {
         default:
@@ -2443,19 +2467,43 @@ label:\
         (dev->MediaSize[0] != msa.data[0] ||
          dev->MediaSize[1] != msa.data[1])
         ) {
-        if (dev->is_open)
-            gs_closedevice(dev);
-        gx_device_set_page_size(dev, msa.data[0], msa.data[1]);
+        /* We need a special check to handle the nullpage device, */
+        /* whose size is legitimately [0 0]. */
+        if ((msa.data[0] <= 0 && msa.data[0] != dev->width) ||
+            (msa.data[1] <= 0 && msa.data[1] != dev->height))
+            ecode = gs_note_error(gs_error_rangecheck);
+#define max_coord (max_fixed / fixed_1)
+#if max_coord < max_int
+        else if (msa.data[0] > max_coord || msa.data[1] > max_coord)
+            ecode = gs_note_error(gs_error_limitcheck);
+#endif
+#undef max_coord
+        else {
+            if (dev->is_open)
+                gs_closedevice(dev);
+            gx_device_set_page_size(dev, msa.data[0], msa.data[1]);
+        }
     }
     if (ma.data != 0) {
-        dev->Margins[0] = ma.data[0];
-        dev->Margins[1] = ma.data[1];
+        if (ma.data[0] <= dev->width && ma.data[1] <= dev->height) {
+            dev->Margins[0] = ma.data[0];
+            dev->Margins[1] = ma.data[1];
+        } else {
+            if (ecode == 0)
+                ecode = gs_note_error(gs_error_rangecheck);
+        }
     }
     if (hwma.data != 0) {
-        dev->HWMargins[0] = hwma.data[0];
-        dev->HWMargins[1] = hwma.data[1];
-        dev->HWMargins[2] = hwma.data[2];
-        dev->HWMargins[3] = hwma.data[3];
+        if (hwma.data[0] <= dev->width && hwma.data[2] <= dev->width &&
+            hwma.data[1] <= dev->height && hwma.data[3] <= dev->height) {
+            dev->HWMargins[0] = hwma.data[0];
+            dev->HWMargins[1] = hwma.data[1];
+            dev->HWMargins[2] = hwma.data[2];
+            dev->HWMargins[3] = hwma.data[3];
+        } else {
+            if (ecode == 0)
+                ecode = gs_note_error(gs_error_rangecheck);
+        }
     }
     dev->NumCopies = nci;
     dev->NumCopies_set = ncset;
