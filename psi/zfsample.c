@@ -502,18 +502,19 @@ sampled_data_continue(i_ctx_t *i_ctx_p)
     if (num_out + O_STACK_PAD + penum->o_stack_depth != ref_stack_count(&o_stack)) {
         stack_depth_adjust = ref_stack_count(&o_stack) - penum->o_stack_depth;
 
-        if (stack_depth_adjust < 0) {
-            /*
-             * If we get to here then there were major problems.  The function
-             * removed too many items off of the stack.  We had placed extra
-             * (unused) stack stack space to allow for this but the function
-             * exceeded even that.  Data on the stack may have been lost.
-             * The only thing that we can do is move the stack pointer back and
-             * hope.
-             */
-            push(-stack_depth_adjust);
+        /* The function removed more items from the stack than it should.
+         * We used to try and recover from this situation by restoring values on the
+         * operand stack. But (bug #709848) this allows the possibility of a malicious
+         * program accessing freed pointers.
+         * The whole reason behind this stuff was hte broken Adobe tint transforms and
+         * we no longer need to worry about those because we have an IdiomSet which
+         * turns them into well behaved procedures. So if a procedure consumed too may
+         * operands, just return an error.
+         * We could probably remove the O_STACK_PAD stuff too, but that's too big a change
+         * for a security fix.
+         */
+        if (stack_depth_adjust < 0)
             return_error(gs_error_undefinedresult);
-        }
     }
     if ( op < osbot + ((num_out) - 1) ) {
         return_error(gs_error_stackunderflow);
@@ -583,6 +584,7 @@ sampled_data_continue(i_ctx_t *i_ctx_p)
                 if (code < 0)
                     return code;
 
+                op = osp;
                 for (i=0;i<O_STACK_PAD - stack_depth_adjust;i++)
                     make_null(op - i);
             }
