@@ -2290,13 +2290,14 @@ all_error:
             switch (pdfi_type_of(subtype)) {
                 case PDF_NAME:
                 case PDF_STRING:
-                    if (memcmp(((pdf_name *)subtype)->data, "DeviceN", 7) == 0) {
+                    if (pdfi_name_or_string_is(subtype, "DeviceN")) {
                         pcs->params.device_n.subtype = gs_devicen_DeviceN;
                     } else {
-                        if (memcmp(((pdf_name *)subtype)->data, "NChannel", 8) == 0) {
+                        if (pdfi_name_or_string_is(subtype, "NChannel")) {
                             pcs->params.device_n.subtype = gs_devicen_NChannel;
                         } else {
                             pdfi_countdown(subtype);
+                            code = gs_note_error(gs_error_rangecheck);
                             goto pdfi_devicen_error;
                         }
                     }
@@ -2304,6 +2305,7 @@ all_error:
                     break;
                 default:
                     pdfi_countdown(subtype);
+                    code = gs_note_error(gs_error_typecheck);
                     goto pdfi_devicen_error;
             }
         }
@@ -2363,6 +2365,7 @@ all_error:
                     default:
                         pdfi_countdown(Components);
                         pdfi_countdown(name);
+                        code = gs_note_error(gs_error_typecheck);
                         goto pdfi_devicen_error;
                 }
             }
