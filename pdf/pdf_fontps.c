@@ -1071,7 +1071,7 @@ ps_font_array_func(gs_memory_t *mem, pdf_ps_ctx_t *s, byte *buf, byte *bufend)
     }
     if (pdf_ps_obj_has_type(&s->cur[-1], PDF_PS_OBJ_NAME) &&
         pdf_ps_obj_has_type(&s->cur[0], PDF_PS_OBJ_INTEGER) &&
-        !memcmp(s->cur[-1].val.name, PDF_PS_OPER_NAME_AND_LEN("Subrs"))) {
+        pdf_ps_name_cmp(s->cur -1, "Subrs")) {
 
         if (s->cur[0].val.i > 0) {
             pdfi_countdown(priv->u.t1.Subrs);
@@ -1086,7 +1086,7 @@ ps_font_array_func(gs_memory_t *mem, pdf_ps_ctx_t *s, byte *buf, byte *bufend)
     }
     else if (pdf_ps_obj_has_type(&s->cur[-1], PDF_PS_OBJ_NAME) &&
              pdf_ps_obj_has_type(&s->cur[0], PDF_PS_OBJ_INTEGER) &&
-             !memcmp(s->cur[-1].val.name, PDF_PS_OPER_NAME_AND_LEN("Encoding"))) {
+             pdf_ps_name_cmp(s->cur -1 , "Encoding")) {
         /* We're defining a custom encoding array */
         pdf_ps_stack_object_t *arr = NULL;
         int size = s->cur[0].val.i;
@@ -1130,7 +1130,7 @@ ps_font_dict_func(gs_memory_t *mem, pdf_ps_ctx_t *s, byte *buf, byte *bufend)
     }
     if (pdf_ps_obj_has_type(&s->cur[-1], PDF_PS_OBJ_NAME) &&
         pdf_ps_obj_has_type(&s->cur[0], PDF_PS_OBJ_INTEGER) &&
-        !memcmp(s->cur[-1].val.name, PDF_PS_OPER_NAME_AND_LEN("CharStrings"))) {
+        pdf_ps_name_cmp(s->cur -1, "CharStrings")) {
         int code;
         pdf_dict *d = NULL;
 
@@ -1258,7 +1258,7 @@ pdf_ps_put_oper_func(gs_memory_t *mem, pdf_ps_ctx_t *s, byte *buf, byte *bufend)
     }
 
     if (pdf_ps_obj_has_type(&s->cur[-3], PDF_PS_OBJ_NAME) &&
-        !memcmp(s->cur[-3].val.name, PDF_PS_OPER_NAME_AND_LEN("Encoding")) &&
+        pdf_ps_name_cmp(s->cur -3, "Encoding") &&
         pdf_ps_obj_has_type(&s->cur[-2], PDF_PS_OBJ_ARRAY) &&
         pdf_ps_obj_has_type(&s->cur[-1], PDF_PS_OBJ_INTEGER) &&
         pdf_ps_obj_has_type(&s->cur[0], PDF_PS_OBJ_NAME)) {
