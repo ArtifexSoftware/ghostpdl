@@ -1125,6 +1125,32 @@ int pdfi_filter_no_decryption(pdf_context *ctx, pdf_stream *stream_obj,
         if (code < 0)
             goto exit;
 
+        /* Validate any DecodeParams
+         * Crazy, but there's a test file '/tests_private/comparefiles/Bug696019.pdf'
+         * which has a simple DCTDecode /Filter but the /DecodeParams is an array
+         * containing a single (null!) object.
+         */
+        if (code > 0) {
+            if (pdfi_type_of(decode) == PDF_ARRAY) {
+                if (pdfi_array_size((pdf_array *)decode) < 1) {
+                    pdfi_countdown(decode);
+                    decode = NULL;
+                    if ((code = pdfi_set_warning_stop(ctx, gs_error_typecheck, NULL, W_PDF_STREAM_BAD_DECODEPARMS, "pdfi_filter_no_decryption", NULL)) < 0)
+                        goto exit;
+                } else {
+                    code = pdfi_array_get(ctx, (pdf_array *)decode, 0, &o);
+                    if (code < 0) {
+                        pdfi_countdown(decode);
+                        decode = NULL;
+                        if ((code = pdfi_set_warning_stop(ctx, code, NULL, W_PDF_STREAM_BAD_DECODEPARMS, "pdfi_filter_no_decryption", NULL)) < 0)
+                            goto exit;
+                    } else {
+                        pdfi_countdown(decode);
+                        decode = o;
+                    }
+                }
+            }
+        }
         code = pdfi_apply_filter(ctx, stream_dict, (pdf_name *)Filter,
                                  (pdf_dict *)decode, s, &new_s, inline_image);
         if (code < 0)
@@ -1138,13 +1164,13 @@ int pdfi_filter_no_decryption(pdf_context *ctx, pdf_stream *stream_obj,
 
         /* ISO 32000-2:2020 (PDF 2.0) - abbreviated names take precendence. */
         if (inline_image) {
-            code = pdfi_dict_knownget(ctx, stream_dict, "DP", (pdf_obj **)&DecodeParams);
+            code = pdfi_dict_knownget_type(ctx, stream_dict, "DP", PDF_ARRAY, (pdf_obj **)&DecodeParams);
             if (code == 0)
-                code = pdfi_dict_knownget(ctx, stream_dict, "DecodeParms", (pdf_obj **)&DecodeParams);
+                code = pdfi_dict_knownget_type(ctx, stream_dict, "DecodeParms", PDF_ARRAY, (pdf_obj **)&DecodeParams);
         } else {
-            code = pdfi_dict_knownget(ctx, stream_dict, "DecodeParms", (pdf_obj **)&DecodeParams);
+            code = pdfi_dict_knownget_type(ctx, stream_dict, "DecodeParms", PDF_ARRAY, (pdf_obj **)&DecodeParams);
             if (code == 0)
-                code = pdfi_dict_knownget(ctx, stream_dict, "DP", &decode);
+                code = pdfi_dict_knownget_type(ctx, stream_dict, "DP", PDF_ARRAY, (pdf_obj **)&DecodeParams);
         }
         if (code < 0)
             goto exit;
@@ -1155,15 +1181,10 @@ int pdfi_filter_no_decryption(pdf_context *ctx, pdf_stream *stream_obj,
                 DecodeParams = NULL;
                 if ((code = pdfi_set_warning_stop(ctx, gs_note_error(gs_error_rangecheck), NULL, W_PDF_STREAM_BAD_DECODEPARMS, "pdfi_filter_no_decryption", NULL)) < 0)
                     goto exit;
-            } else {
-                if (pdfi_array_size(DecodeParams) != pdfi_array_size(filter_array)) {
-                    code = gs_note_error(gs_error_typecheck);
-                    goto exit;
-                }
             }
         }
 
-        /* Turn any abbreviated filter names into standard naems for the loop below. */
+        /* Turn any abbreviated filter names into standard names for the loop below. */
         code = pdfi_normalize_filter_array(ctx, filter_array);
         if (code < 0)
             goto exit;

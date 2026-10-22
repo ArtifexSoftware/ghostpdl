@@ -412,7 +412,7 @@ static bool pdfi_must_check_usage(pdf_context *ctx, int64_t object)
                     pdf_obj *Group = NULL;
 
                     for (i = 0; i < pdfi_array_size(OCGs); i++) {
-                        code = pdfi_array_get(ctx, OCGs, i, (pdf_obj **)&Group);
+                        code = pdfi_array_get_type(ctx, OCGs, i, PDF_DICT, (pdf_obj **)&Group);
                         if (code < 0)
                             goto exit;
                         if (Group->object_num == object) {
