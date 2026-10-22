@@ -32,6 +32,7 @@
 #include "pdf_deref.h"
 #include "pdf_file.h"
 #include "pdf_array.h"
+#include "pdf_misc.h"
 
 #include "gxtype1.h"        /* for gs_type1_state_s */
 #include "gsutil.h"        /* For gs_next_ids() */
@@ -295,7 +296,7 @@ pdfi_cff_enumerate_glyph(gs_font *pfont, int *pindex,
         /* If this font started life as a CFF font that we've force to
            act like a CIDFont, we can end up with a ".notdef" glyph name
          */
-        if (key->length == 7 && memcmp(key->data, ".notdef", 7) == 0) {
+        if (pdfi_name_is(key, ".notdef")) {
             val = 0;
             l = 1;
         }

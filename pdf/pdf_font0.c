@@ -31,6 +31,7 @@
 #include "pdf_file.h"
 #include "pdf_cmap.h"
 #include "pdf_deref.h"
+#include "pdf_misc.h"
 
 #include "gsutil.h"        /* For gs_next_ids() */
 
@@ -210,9 +211,9 @@ int pdfi_read_type0_font(pdf_context *ctx, pdf_dict *font_dict, pdf_dict *stream
             pdfi_countup(decfontdict);
             break;
         case PDF_DICT:
-            code = pdfi_dict_get(ctx, (pdf_dict *)decfontdict, "Type", (pdf_obj **)&n);
+            code = pdfi_dict_get_type(ctx, (pdf_dict *)decfontdict, "Type", PDF_NAME, (pdf_obj **)&n);
             if (code < 0) goto error;
-            if (pdfi_type_of(n) != PDF_NAME || n->length != 4 || memcmp(n->data, "Font", 4) != 0) {
+            if (!pdfi_name_is(n, "Font")) {
                 pdfi_countdown(n);
                 code = gs_note_error(gs_error_invalidfont);
                 goto error;
@@ -224,11 +225,11 @@ int pdfi_read_type0_font(pdf_context *ctx, pdf_dict *font_dict, pdf_dict *stream
             goto error;
     }
 #if 0
-    code = pdfi_dict_get(ctx, (pdf_dict *)decfontdict, "Subtype", (pdf_obj **)&n);
+    code = pdfi_dict_get_type(ctx, (pdf_dict *)decfontdict, "Subtype", PDF_NAME, (pdf_obj **)&n);
     if (code < 0)
         goto error;
 
-    if (pdfi_type_of(n) != PDF_NAME || n->length != 12 || memcmp(n->data, "CIDFontType", 11) != 0) {
+    if (!pdfi_name_is(n, "CIDFontType")) {
         pdfi_countdown(n);
         code = gs_note_error(gs_error_invalidfont);
         goto error;
