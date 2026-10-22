@@ -1247,6 +1247,11 @@ xps_decode_tiff(xps_context_t *ctx, byte *buf, int len, xps_image_t *image)
         goto cleanup;
     }
 
+    if (tiff->extrasamples != 0 && (tiff->photometric != 2 && tiff->photometric != 5)) {
+        gs_rethrow(error, "Illegal ExtraSamples in TIFF header");
+        goto cleanup;
+    }
+
     error = xps_decode_tiff_strips(ctx, tiff, image);
     if (error) {
         gs_rethrow(error, "could not decode image data");
