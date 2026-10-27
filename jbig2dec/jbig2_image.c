@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -409,9 +409,9 @@ jbig2_image_compose(Jbig2Ctx *ctx, Jbig2Image *dst, Jbig2Image *src, int64_t x, 
     }
 
     /* clip right/bottom */
-    if ((uint32_t)x + w > dst->width)
+    if (w > dst->width - ((uint32_t) x))
         w = dst->width - ((uint32_t) x);
-    if ((uint32_t)y + h > dst->height)
+    if (h > dst->height - ((uint32_t) y))
         h = dst->height - ((uint32_t) y);
 #ifdef JBIG2_DEBUG
     jbig2_error(ctx, JBIG2_SEVERITY_DEBUG, JBIG2_UNKNOWN_SEGMENT_NUMBER, "compositing %ux%u at (%u, %u) after clipping",
