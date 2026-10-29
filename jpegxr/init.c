@@ -483,7 +483,7 @@ void jxr_destroy(jxr_image_t image)
     if(image == NULL)
         return;
 
-    if (ALPHACHANNEL_FLAG(image))
+    if (ALPHACHANNEL_FLAG(image) && image->alpha != NULL)
         plane_idx = 2;
     
     for (; plane_idx > 0; plane_idx --) {
