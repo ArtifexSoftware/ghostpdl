@@ -150,18 +150,22 @@ int jxr_read_image_bitstream(jxr_image_t image, FILE*fd)
     /* If there is an alpa channel, process the image place header
     for it. */
     if (ALPHACHANNEL_FLAG(image)) {
-        int ch;
-
-        image->alpha = jxr_create_input();
+        image->alpha = jxr_create_input_alloc(image->alloc);
         if (image->alpha == NULL)
             return -1;
         *image->alpha = *image;
 
+        /* The copy shares the primary plane's buffers. Clear them now,
+           so that jxr_destroy frees each only once, even if we fail
+           before the alpha plane has made its own. */
+        memset(image->alpha->strip, 0, sizeof(image->alpha->strip));
+        memset(image->alpha->mb_row_buffer, 0, sizeof(image->alpha->mb_row_buffer));
+        memset(image->alpha->mb_row_context, 0, sizeof(image->alpha->mb_row_context));
+        image->alpha->model_hp_buffer = NULL;
+        image->alpha->hp_cbp_model_buffer = NULL;
+
         rc = r_image_plane_header(image->alpha, &bits, 1);
         if (rc < 0) return rc;
-
-        for(ch = 0; ch < image->num_channels; ch ++)
-            memset(&image->alpha->strip[ch], 0, sizeof(image->alpha->strip[ch]));
 
         rc = _jxr_make_mbstore(image->alpha, 0);
         if (rc < 0)
@@ -264,16 +268,20 @@ int jxr_init_read_stripe_bitstream(jxr_image_t image, FILE *fd)
   /* If there is an alpa channel, process the image place header
      for it. */
   if (ALPHACHANNEL_FLAG(image)) {
-    int ch;
-
-    image->alpha = jxr_create_input();
+    image->alpha = jxr_create_input_alloc(image->alloc);
+    if (image->alpha == NULL)
+      return -1;
     *image->alpha = *image;
+
+    /* As in jxr_read_image_bitstream: don't share the primary's buffers. */
+    memset(image->alpha->strip, 0, sizeof(image->alpha->strip));
+    memset(image->alpha->mb_row_buffer, 0, sizeof(image->alpha->mb_row_buffer));
+    memset(image->alpha->mb_row_context, 0, sizeof(image->alpha->mb_row_context));
+    image->alpha->model_hp_buffer = NULL;
+    image->alpha->hp_cbp_model_buffer = NULL;
 
     rc = r_image_plane_header(image->alpha, &image->rbits, 1);
     if (rc < 0) return rc;
-
-    for(ch = 0; ch < image->num_channels; ch ++)
-      memset(&image->alpha->strip[ch], 0, sizeof(image->alpha->strip[ch]));
 
     _jxr_make_mbstore(image->alpha, 0);
     image->alpha->primary = 0;
