@@ -24,6 +24,7 @@
 #include "sjpx_openjpeg.h"
 #include "gxsync.h"
 #include "assert_.h"
+#include "gsccolor.h"                       /* For GS_CLIENT_COLOR_MAX_COMPONENTS */
 #if !defined(SHARE_JPX) || (SHARE_JPX == 0)
 #include "opj_malloc.h"
 #endif
@@ -406,7 +407,8 @@ ycc_to_rgb_16(unsigned char *row, unsigned long row_size)
 
 static int decode_image(stream_jpxd_state * const state)
 {
-    int numprimcomp = 0, alpha_comp = -1, compno, rowbytes, bps;
+    unsigned int numprimcomp = 0, compno, rowbytes, bps;
+    int alpha_comp = -1;
 
     /* read header */
     if (!opj_read_header(state->stream, state->codec, &(state->image)))
@@ -430,6 +432,9 @@ static int decode_image(stream_jpxd_state * const state)
     state->height = state->image->comps[0].h;
     state->bpp = state->image->comps[0].prec;
     state->samescale = true;
+    if (state->image->numcomps > GS_CLIENT_COLOR_MAX_COMPONENTS)
+        return ERRC;
+
     for(compno = 1; compno < state->image->numcomps; compno++)
     {
         if (state->bpp != state->image->comps[compno].prec)
