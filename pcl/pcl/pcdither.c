@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -82,7 +82,13 @@ download_dither_matrix(pcl_args_t * pargs, pcl_state_t * pcs)
     nplanes = ptbl->nplanes;
     h = (ptbl->height[0] << 8) + ptbl->height[1];
     w = (ptbl->width[0] << 8) + ptbl->width[1];
-    rlen = nplanes * h * w + 6;
+    rlen = h * w;
+    if (rlen / h != w)
+        return e_Range;
+    if (rlen > (max_uint - 6) / nplanes)
+        return e_Range;
+    rlen *= nplanes;
+    rlen += 6;
     if (((nplanes != 1) && (nplanes != 3)) ||
         (h == 0) || (w == 0) || (len < rlen))
         return e_Range;
