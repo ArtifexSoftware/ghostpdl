@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -670,6 +670,22 @@ dict_undef(ref * pdref, const ref * pkey, dict_stack_t *pds)
     }
     make_null_old_in(mem, &pdict->values, pvslot, "dict_undef(value)");
     return 0;
+}
+
+/*
+ * Undefine a key-value pair where the key is a (constant) C string.
+ */
+int
+dict_undef_string(ref * pdref, const char *kstr, dict_stack_t *pds)
+{
+    int code;
+    ref kname;
+    dict *pdict = pdref->value.pdict;
+
+    if ((code = name_ref(dict_mem(pdict),
+                         (const byte *)kstr, strlen(kstr), &kname, 0)) < 0)
+        return code;
+    return dict_undef(pdref, &kname, pds);
 }
 
 /* Return the number of elements in a dictionary. */

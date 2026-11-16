@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -33,6 +33,8 @@
   dict_put_string_copy(pdref, kstr, pvalue, &idict_stack)
 #define idict_undef(pdref, key)\
   dict_undef(pdref, key, &idict_stack)
+#define idict_undef_string(pdref, key)\
+  dict_undef_string(pdref, key, &idict_stack)
 #define idict_copy(dfrom, dto)\
   dict_copy(dfrom, dto, &idict_stack)
 #define idict_copy_new(dfrom, dto)\

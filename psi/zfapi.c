@@ -42,7 +42,7 @@
 #include "dstack.h"
 #include "estack.h"
 #include "ichar.h"
-#include "idict.h"
+#include "iddict.h"
 #include "iname.h"
 #include "ifont.h"
 #include "icid.h"
@@ -2568,6 +2568,7 @@ zFAPIrebuildfont(i_ctx_t *i_ctx_p)
             gs_fapi_find_server(imemory, FAPI_ID,
                                 (gs_fapi_server **) & (pbfont->FAPI), ps_get_server_param);
         if (!pbfont->FAPI || code < 0) {
+            idict_undef_string(op - 1, "FID");
             return_error(gs_error_invalidfont);
         }
     }
@@ -2608,12 +2609,14 @@ zFAPIrebuildfont(i_ctx_t *i_ctx_p)
     if (pfont->FontType == ft_CID_encrypted && v == NULL) {
         if ((code = build_proc_name_refs(imemory, &build, ".FAPIBuildGlyph9",
                                          ".FAPIBuildGlyph9")) < 0) {
+            idict_undef_string(op - 1, "FID");
             return code;
         }
     }
     else {
         if ((code = build_proc_name_refs(imemory, &build, ".FAPIBuildChar",
                                          ".FAPIBuildGlyph")) < 0) {
+            idict_undef_string(op - 1, "FID");
             return code;
         }
     }
@@ -2652,6 +2655,8 @@ zFAPIrebuildfont(i_ctx_t *i_ctx_p)
         code =
             FAPI_refine_font(i_ctx_p, op - 1, pfont, subfont,
                              font_file_path);
+        if (code < 0)
+            idict_undef_string(op - 1, "FID");
 
         memcpy(&I->initial_FontMatrix, &pbfont->FontMatrix,
                sizeof(gs_matrix));
@@ -3502,8 +3507,10 @@ zFAPIpassfont(i_ctx_t *i_ctx_p)
         subfont = 0;
 
     code = FAPI_get_xlatmap(i_ctx_p, &xlatmap); /* Useful for emulated fonts hooked with FAPI. */
-    if (code < 0)
+    if (code < 0) {
+        idict_undef_string(op, "FID");
         return code;
+    }
 
     /* If the font dictionary contains a FAPIPlugInReq key, the the PS world wants us
      * to try to use a specific FAPI plugin, so find it, and try it....
@@ -3531,18 +3538,24 @@ zFAPIpassfont(i_ctx_t *i_ctx_p)
     if (fapi_request != NULL)
         gs_free_string(imemory, (byte *) fapi_request,
                        strlen(fapi_request) + 1, "do_FAPIpassfont");
-    if (code < 0 && code != gs_error_invalidaccess)
+    if (code < 0 && code != gs_error_invalidaccess) {
+        idict_undef_string(op, "FID");
         return code;
+    }
 
     if (code >= 0 && fapi_id != NULL) {
         ref FAPI_ID;
 
         if ((code =
              name_ref(imemory, (const byte *)fapi_id,
-                      strlen(fapi_id), &FAPI_ID, false)) < 0)
+                      strlen(fapi_id), &FAPI_ID, false)) < 0) {
+            idict_undef_string(op, "FID");
             return code;
-        if ((code = dict_put_string(op, "FAPI", &FAPI_ID, NULL)) < 0)
+        }
+        if ((code = dict_put_string(op, "FAPI", &FAPI_ID, NULL)) < 0) {
+            idict_undef_string(op, "FID");
             return code;        /* Insert FAPI entry to font dictionary. */
+        }
     }
     push(1);
     make_bool(op, (fapi_id != NULL));
