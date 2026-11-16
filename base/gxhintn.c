@@ -653,7 +653,7 @@ static void t1_hinter__make_zone(t1_hinter * self, t1_zone *zone, float * blues,
 
 static bool t1_hinter__realloc_array(gs_memory_t *mem, void **a, void *a0, int *max_count, int elem_size, int enhancement, const char *cname)
 {
-    void *aa = gs_alloc_bytes(mem, (size_t)(*max_count + enhancement * 2) * elem_size, cname);
+    void *aa = gs_alloc_bytes (mem->non_gc_memory, (size_t)(*max_count + enhancement * 2) * elem_size, cname);
 
     if (aa == NULL)
         return true;
