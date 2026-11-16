@@ -158,6 +158,12 @@ int dict_put_string_copy(ref * pdref, const char *kstr, const ref * pvalue,
 int dict_undef(ref * pdref, const ref * key, dict_stack_t *pds);
 
 /*
+ * Undefine a key-value pair where the key is a (constant) C string.
+ */
+int
+dict_undef_string(ref * pdref, const char *kstr, dict_stack_t *pds);
+
+/*
  * Return the number of elements in a dictionary.
  */
 uint dict_length(const ref * pdref);

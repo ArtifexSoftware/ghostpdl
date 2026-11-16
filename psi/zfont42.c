@@ -24,7 +24,7 @@
 #include "gxfont42.h"
 #include "bfont.h"
 #include "icharout.h"
-#include "idict.h"
+#include "iddict.h"
 #include "idparam.h"
 #include "ifont42.h"
 #include "ichar1.h"
@@ -85,8 +85,10 @@ build_gs_TrueType_font(i_ctx_t *i_ctx_p, os_ptr op, gs_font_type42 **ppfont,
     pfont->data.proc_data = (char *)pdata;
     pfont->is_resource = (options & bf_has_font_file ? true : false);
     code = gs_type42_font_init(pfont, 0);
-    if (code < 0)
+    if (code < 0) {
+        idict_undef_string(op, "FID");
         return code;
+    }
     pfont->procs.font_info = z42_font_info;
     /*
      * If the font has a GlyphDictionary, this replaces loca and glyf for
