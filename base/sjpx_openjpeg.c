@@ -407,8 +407,8 @@ ycc_to_rgb_16(unsigned char *row, unsigned long row_size)
 
 static int decode_image(stream_jpxd_state * const state)
 {
-    unsigned int numprimcomp = 0, compno, rowbytes, bps;
-    int alpha_comp = -1;
+    unsigned int numprimcomp = 0, compno;
+    int alpha_comp = -1, bps, rowbytes;
 
     /* read header */
     if (!opj_read_header(state->stream, state->codec, &(state->image)))

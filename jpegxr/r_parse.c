@@ -701,7 +701,7 @@ static int r_image_plane_header(jxr_image_t image, struct rbitstream*str, int al
     }
 
     _jxr_rbitstream_syncbyte(str);
-#if BROKEN_DEBUG
+#ifdef BROKEN_DEBUG
     DEBUG("END IMAGE_PLANE_HEADER (%zd bytes, bitpos=%zu)\n",
         str->read_count - save_count, _jxr_rbitstream_bitpos(str));
 #endif

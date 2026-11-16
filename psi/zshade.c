@@ -125,7 +125,7 @@ zbuildshadingpattern(i_ctx_t *i_ctx_p)
 
 /* ------ Internal procedures ------ */
 
-static char *ShadingTypes[] = {
+static const char *ShadingTypes[] = {
     "gs_shading_A_t", "gs_shading_Cp_t", "gs_shading_FfGt_t", "gs_shading_Fb_t", "gs_shading_R_t", "gs_shading_LfGt_t", "gs_shading_Cp_t", "gs_shading_Tpp_t"
 };
 static int NumShadingTypes = 8;

@@ -1564,7 +1564,8 @@ static int read_ifd(jxr_container_t container, FILE*fd, int image_number, uint32
                     memset(&cur[idx], 0x00, (entry_count - idx) * sizeof(struct ifd_table));
                     return -1;
                 }
-                fread(cur[idx].value_.p_byte, 1, cur[idx].cnt, fd);
+                if (fread(cur[idx].value_.p_byte, 1, cur[idx].cnt, fd) < cur[idx].cnt)
+                    return -1;
 #if defined(DETAILED_DEBUG)
                 {
                 int bb;
