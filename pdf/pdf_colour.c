@@ -2290,10 +2290,10 @@ all_error:
             switch (pdfi_type_of(subtype)) {
                 case PDF_NAME:
                 case PDF_STRING:
-                    if (pdfi_name_or_string_is(subtype, "DeviceN")) {
+                    if (pdfi_name_or_string_is(subtype, (char *)"DeviceN")) {
                         pcs->params.device_n.subtype = gs_devicen_DeviceN;
                     } else {
-                        if (pdfi_name_or_string_is(subtype, "NChannel")) {
+                        if (pdfi_name_or_string_is(subtype, (char *)"NChannel")) {
                             pcs->params.device_n.subtype = gs_devicen_NChannel;
                         } else {
                             pdfi_countdown(subtype);
