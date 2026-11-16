@@ -344,6 +344,27 @@ cie_exec_tpqr(i_ctx_t *i_ctx_p)
     int i;
 
     check_op(3);
+    if (!r_is_proc(op))
+        return_error(gs_error_typecheck);
+    op -= 1;
+    if (!r_is_array(op))
+        return_error(gs_error_typecheck);
+    if (r_size(op) != 24)
+        return_error(gs_error_rangecheck);
+    for (i = 0; i < 24; i++) {
+        ref e;
+        int code = 0;
+
+        code = array_get(imemory, op, i, &e);
+        if (code < 0)
+            return (code);
+        if (!r_is_number(&e))
+            return_error(gs_error_typecheck);
+    }
+    op -= 1;
+    if (!r_is_number(op))
+        return_error(gs_error_typecheck);
+    op = osp;
     push(4);
     *op = op[-4];		/* proc */
     op[-1] = op[-6];		/* v */

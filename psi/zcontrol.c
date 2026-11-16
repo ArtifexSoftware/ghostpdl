@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -822,8 +822,29 @@ do_execstack(i_ctx_t *i_ctx_p, bool include_marks, bool include_oparrays, os_ptr
             case t_array:
             case t_shortarray:
             case t_mixedarray:
-                if (!include_oparrays && errorexec_find(i_ctx_p, rq) < 0)
+                {
+                    ref arr;
+                    int code = 0, attrs = r_type_attrs(rp) & (a_write | a_read | a_execute | a_executable);
+
+                    /* Start by making the destination array element a null object, in case of failures.
+                     * If anything goes wrong we won't try and raise an error (we may be called in the
+                     * context of dumping the exec stack on error), so we want to make sure the
+                     * destination array is fully populated with legal objects.
+                     */
                     make_null(rq);
+                    /* Make a new array, the size of the source array */
+                    code = ialloc_ref_array(&arr, attrs, r_size(rp), "do_execstack");
+                    if (code >= 0) {
+                        /* Now sanitize the source array into the newly allocated array */
+                        code = ref_stack_array_sanitize(i_ctx_p, (ref *)rp, &arr, 0);
+                        /* If anything went wrong free the allocated array */
+                        if (code < 0)
+                            ifree_ref_array(&arr, "do_execstack");
+                        else
+                            /* Otherwise assign it to the (currently null object) destination array element */
+                            ref_assign(rq, &arr);
+                    }
+                }
                 break;
             default:
                 ;
