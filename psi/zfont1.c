@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -541,19 +541,45 @@ charstring_font_params(const gs_memory_t *mem,
     return 0;
 }
 
+static inline int
+charstring_font_init_copy_array(i_ctx_t *i_ctx_p, const gs_font_type1 *pfont, ref *dst, const ref *src, client_name_t cname)
+{
+    int code = ialloc_ref_array(dst, 0, r_size(src), cname);
+    if (code >= 0) {
+        int i;
+        for (i = 0; i < r_size(src); i++) {
+            ref el;
+            code = array_get(imemory, src, i, &el);
+            if (code < 0)
+                break;
+            ref_assign(&dst->value.refs[i], &el);
+        }
+    }
+    return code;
+}
+
 /* Fill in a newly built CharString-based font or FDArray entry. */
 int
-charstring_font_init(gs_font_type1 *pfont, const charstring_font_refs_t *pfr,
+charstring_font_init(i_ctx_t *i_ctx_p, gs_font_type1 *pfont, const charstring_font_refs_t *pfr,
                      const gs_type1_data *pdata1)
 {
     font_data *pdata;
+    int code;
 
     pdata = pfont_data(pfont);
     pfont->data = *pdata1;
     pfont->data.parent = NULL;
-    ref_assign(&pdata->u.type1.OtherSubrs, pfr->OtherSubrs);
-    ref_assign(&pdata->u.type1.Subrs, pfr->Subrs);
-    ref_assign(&pdata->u.type1.GlobalSubrs, pfr->GlobalSubrs);
+
+    /* We want to prevent these arrays from being changed under the feet of the interpreter */
+    if ((code = charstring_font_init_copy_array(i_ctx_p, pfont, &pdata->u.type1.OtherSubrs, pfr->OtherSubrs, "OtherSubrs")) < 0)
+        return code;
+
+    if ((code = charstring_font_init_copy_array(i_ctx_p, pfont, &pdata->u.type1.Subrs, pfr->Subrs, "Subrs")) < 0)
+        return code;
+
+    if ((code = charstring_font_init_copy_array(i_ctx_p, pfont, &pdata->u.type1.GlobalSubrs, pfr->GlobalSubrs, "GlobalSubrs")) < 0)
+        return code;
+
     pfont->data.procs = z1_data_procs;
     pfont->data.proc_data = (char *)pdata;
     pfont->procs.same_font = z1_same_font;
@@ -579,7 +605,8 @@ build_charstring_font(i_ctx_t *i_ctx_p, os_ptr op, build_proc_refs *pbuild,
     if (code != 0)
         return code;
     /* This is a new font, fill it in. */
-    charstring_font_init(pfont, pfr, pdata1);
+    if ((code = charstring_font_init(i_ctx_p, pfont, pfr, pdata1)) < 0)
+        return code;
     return define_gs_font(i_ctx_p, (gs_font *)pfont);
 }
 
