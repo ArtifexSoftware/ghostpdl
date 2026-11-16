@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -55,7 +55,8 @@ int charstring_font_params(const gs_memory_t *mem,
 /*
  * Fill in a newly built CharString-based font or FDArray entry.
  */
-int charstring_font_init(gs_font_type1 *pfont,
+int charstring_font_init(i_ctx_t *i_ctx_p,
+                         gs_font_type1 *pfont,
                          const charstring_font_refs_t *pfr,
                          const gs_type1_data *pdata1);
 

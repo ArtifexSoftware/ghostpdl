@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -360,7 +360,10 @@ fd_array_element(i_ctx_t *i_ctx_p, gs_font_type1 **ppfont, ref *prfd)
     pfont = (gs_font_type1 *)pbfont;
     pbfont->FAPI = NULL;
     pbfont->FAPI_font_data = NULL;
-    charstring_font_init(pfont, &refs, &data1);
+
+    if ((code = charstring_font_init(i_ctx_p, pfont, &refs, &data1)) < 0)
+        return code;
+
     pfont->data.procs.glyph_data = z9_FDArray_glyph_data;
     pfont->data.procs.seac_data = z9_FDArray_seac_data;
     *ppfont = pfont;
