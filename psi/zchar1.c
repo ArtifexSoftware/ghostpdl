@@ -765,6 +765,46 @@ type1_push_OtherSubr(i_ctx_t *i_ctx_p, const gs_type1exec_state *pcxs,
     return o_push_estack;
 }
 
+/* If the t1 hinter state is using it's own internal arrays (rather than separately allocated ones)
+   we need to fixup the pointers for the heap allocated version.
+ */
+static inline void
+type1_call_OtherSubr_set_hint_ptrs(gs_type1exec_state *hpcxs, const gs_type1exec_state *spcxs)
+{
+    /* spcxs t1 interp state on stack.
+       hpcxs t1 interp state on heap
+     */
+    if (spcxs->cis.h.pole == spcxs->cis.h.pole0)
+        hpcxs->cis.h.pole = hpcxs->cis.h.pole0;
+
+    if (spcxs->cis.h.hint == spcxs->cis.h.hint0)
+        hpcxs->cis.h.hint = hpcxs->cis.h.hint0;
+
+    if (spcxs->cis.h.zone == spcxs->cis.h.zone0)
+        hpcxs->cis.h.zone = hpcxs->cis.h.zone0;
+
+    if (spcxs->cis.h.contour == spcxs->cis.h.contour0)
+        hpcxs->cis.h.contour = hpcxs->cis.h.contour0;
+
+    if (spcxs->cis.h.subglyph == spcxs->cis.h.subglyph0)
+        hpcxs->cis.h.subglyph = hpcxs->cis.h.subglyph0;
+
+    if (spcxs->cis.h.hint_range == spcxs->cis.h.hint_range0)
+        hpcxs->cis.h.hint_range = hpcxs->cis.h.hint_range0;
+
+    if (spcxs->cis.h.hint_applying == spcxs->cis.h.hint_applying0)
+        hpcxs->cis.h.hint_applying = hpcxs->cis.h.hint_applying0;
+
+    if (spcxs->cis.h.stem_snap[0] == spcxs->cis.h.stem_snap0[0])
+        hpcxs->cis.h.stem_snap[0] = hpcxs->cis.h.stem_snap0[0];
+
+    if (spcxs->cis.h.stem_snap[1] == spcxs->cis.h.stem_snap0[1])
+        hpcxs->cis.h.stem_snap[1] = hpcxs->cis.h.stem_snap0[1];
+
+    if (spcxs->cis.h.stem_snap_vote == spcxs->cis.h.stem_snap_vote0)
+        hpcxs->cis.h.stem_snap_vote = hpcxs->cis.h.stem_snap_vote0;
+}
+
 /*
  * Do a callout to an OtherSubr implemented in PostScript.
  * The caller must have done a check_estack(4 + num_args).
@@ -782,6 +822,9 @@ type1_call_OtherSubr(i_ctx_t *i_ctx_p, const gs_type1exec_state * pcxs,
     if (hpcxs == 0)
         return_error(gs_error_VMerror);
     *hpcxs = *pcxs;
+
+    type1_call_OtherSubr_set_hint_ptrs(hpcxs, pcxs);
+
     gs_type1_set_callback_data(&hpcxs->cis, hpcxs);
     push_mark_estack(es_show, op_type1_cleanup);
     ++esp;
