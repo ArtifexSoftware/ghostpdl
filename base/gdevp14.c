@@ -10565,7 +10565,8 @@ get_pdf14_clist_device_proto(gx_device          *dev,
                              pdf14_clist_device *pdevproto,
                              gs_gstate          *pgs,
                        const gs_pdf14trans_t    *pdf14pct,
-                             bool                use_pdf14_accum)
+                             bool                use_pdf14_accum,
+                             int                 has_tags)
 {
     pdf14_blend_cs_t blend_cs_state;
     pdf14_default_colorspace_t dev_cs =
@@ -10646,9 +10647,9 @@ get_pdf14_clist_device_proto(gx_device          *dev,
                 pdevproto->color_info.num_components =
                     pdevproto->devn_params.num_std_colorant_names + num_spots;
                 if (pdevproto->color_info.num_components >
-                              pdevproto->color_info.max_components)
+                              pdevproto->color_info.max_components - has_tags)
                     pdevproto->color_info.num_components =
-                              pdevproto->color_info.max_components;
+                              pdevproto->color_info.max_components - has_tags;
                 pdevproto->color_info.depth =
                               pdevproto->color_info.num_components * (8<<deep);
             }
@@ -10671,9 +10672,9 @@ get_pdf14_clist_device_proto(gx_device          *dev,
                 pdevproto->color_info.num_components =
                     pdevproto->devn_params.num_std_colorant_names + num_spots;
                 if (pdevproto->color_info.num_components >
-                    pdevproto->color_info.max_components)
+                    pdevproto->color_info.max_components - has_tags)
                     pdevproto->color_info.num_components =
-                        pdevproto->color_info.max_components;
+                        pdevproto->color_info.max_components - has_tags;
                 pdevproto->color_info.depth =
                     pdevproto->color_info.num_components * (8 << deep);
             }
@@ -10728,9 +10729,11 @@ pdf14_create_clist_device(gs_memory_t *mem, gs_gstate * pgs,
     gsicc_extract_profile(GS_UNKNOWN_TAG, dev_profile, &target_profile,
                           &render_cond);
     if_debug0m('v', pgs->memory, "[v]pdf14_create_clist_device\n");
-    /* Prototypes never include tags. We add those in later. */
+    /* Prototypes never include tags. We add those in later.
+     * But, we need to allow for the fact we'll add the tags in
+     * later when calculating the maximum number of colors. */
     code = get_pdf14_clist_device_proto(target, &dev_proto,
-                                        pgs, pdf14pct, false);
+                                        pgs, pdf14pct, false, has_tags);
     if (code < 0)
         return code;
     code = gs_copydevice((gx_device **) &pdev,
@@ -10883,6 +10886,7 @@ pdf14_recreate_clist_device(gs_memory_t	*mem, gs_gstate *	pgs,
     pdf14_clist_device * pdev = (pdf14_clist_device *)dev;
     gx_device * target = pdev->target;
     pdf14_clist_device dev_proto;
+    bool has_tags = device_encodes_tags(target);
     int code;
 
     if_debug0m('v', pgs->memory, "[v]pdf14_recreate_clist_device\n");
@@ -10891,7 +10895,7 @@ pdf14_recreate_clist_device(gs_memory_t	*mem, gs_gstate *	pgs,
      * color related info to match the prototype.
      */
     code = get_pdf14_clist_device_proto(target, &dev_proto,
-                                        pgs, pdf14pct, false);
+                                        pgs, pdf14pct, false, has_tags);
     if (code < 0)
         return code;
     pdev->color_info = dev_proto.color_info;
@@ -12549,7 +12553,11 @@ c_pdf14trans_clist_read_update(gs_composite_t *	pcte, gx_device	* cdev,
                 if (cdev->icc_struct == NULL || cdev->icc_struct->spotnames == NULL) {
                     p14dev->devn_params.page_spot_colors =
                         pclist_devn_params->page_spot_colors;
-                    if (num_comp < p14dev->devn_params.page_spot_colors + 4 ) {
+                    if (p14dev->overprint_sim) {
+                        /* If we are doing overprint_dim, then don't limit the number of components etc. */
+                        if (p14dev->num_planar_planes > 0)
+                            p14dev->num_planar_planes += num_comp - p14dev->color_info.num_components;
+                    } else if (num_comp < p14dev->devn_params.page_spot_colors + 4 ) {
                         if (p14dev->num_planar_planes > 0)
                             p14dev->num_planar_planes += num_comp - p14dev->color_info.num_components;
                         p14dev->color_info.num_components = num_comp;
