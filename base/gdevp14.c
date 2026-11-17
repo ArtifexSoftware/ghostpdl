@@ -4939,7 +4939,7 @@ do_pdf14_copy_alpha_color_16(gx_device * dev, const byte * data, int data_x,
         blend_mode == BLEND_MODE_CompatibleOverprint;
     bool additive = pdev->ctx->additive;
     intptr_t rowstride = buf->rowstride;
-    int planestride = buf->planestride;
+    intptr_t planestride = buf->planestride;
     gs_graphics_type_tag_t curr_tag = GS_UNKNOWN_TAG;  /* Quiet compiler */
     bool has_alpha_g = buf->has_alpha_g;
     bool has_shape = buf->has_shape;
