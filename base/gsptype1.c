@@ -1710,13 +1710,21 @@ gx_pattern_cache_lookup(gx_device_color * pdevc, const gs_gstate * pgs,
     if (pcache != 0) {
         gx_color_tile *ctile = gx_pattern_cache_find_tile_for_id(pcache, id);
         bool internal_accum = true;
+        bool is_null_device = dev_proc(dev, dev_spec_op)(dev, gxdso_is_null_device, NULL, 0) == 1;
         if (pgs->have_pattern_streams) {
             int code = dev_proc(dev, dev_spec_op)(dev, gxdso_pattern_load, &id, sizeof(gx_bitmap_id));
             internal_accum = (code == 0);
             if (code < 0)
                 return false;
         }
-        if (ctile->id == id &&
+        /* If the client color is valid, we can afford to reject the tile, and trigger a remap.
+           If client color is not valid, the original color space is no longer available, and we
+           have to hope for the best.
+           The latter situation occurs during clist execution when the opportunity to (re)create
+           the cached pattern tile is long gone.
+           If the nulldevice is in place, we're not rendering anything, anyway.
+         */
+        if (ctile->id == id && (is_null_device == true || pdevc->ccolor_valid == false || ctile->depth == dev->color_info.depth) &&
             ctile->is_dummy == !internal_accum
             ) {
             int px = pgs->screen_phase[select].x;
