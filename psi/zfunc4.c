@@ -534,7 +534,9 @@ gs_build_function_4(i_ctx_t *i_ctx_p, const ref *op, const gs_function_params_t 
         goto fail;
     }
     size = 0;
-    check_psc_function(i_ctx_p, proc, 0, ops, &size, AllowRepeat); /* can't fail */
+    code = check_psc_function(i_ctx_p, proc, 0, ops, &size, AllowRepeat); /* can't fail */
+    if (code < 0)
+        goto fail;
     ops[size] = PtCr_return;
     params.ops.data = ops;
     params.ops.size = size + 1;
@@ -650,7 +652,9 @@ int make_type4_function(i_ctx_t * i_ctx_p, ref *arr, ref *pproc, gs_function_t *
         goto error;
     }
     size = 0;
-    check_psc_function(i_ctx_p, (const ref *)pproc, 0, ops, &size, AllowRepeat); /* can't fail */
+    code = check_psc_function(i_ctx_p, (const ref *)pproc, 0, ops, &size, AllowRepeat); /* can't fail */
+    if (code < 0)
+        goto error;
     ops[size] = PtCr_return;
     params.ops.data = ops;
     params.ops.size = size + 1;
