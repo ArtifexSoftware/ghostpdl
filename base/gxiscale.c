@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -236,9 +236,14 @@ gs_image_class_0_interpolate(gx_image_enum * penum, irender_proc_t *render_fn)
         penum->interpolate = interp_off; /* No need to interpolate */
         return 0;
     }
+    /* At first sight this cannot happen, but in fact dst_widht and dst_height
+     * are 'fixed' data types and if they have the value 0x80000000 can return
+     * < 0.
+     */
     if (any_abs(penum->dst_width) < 0 || any_abs(penum->dst_height) < 0)
     {
         /* A calculation has overflowed. Bale */
+        penum->interpolate = interp_off;
         return 0;
     }
     if (penum->x_extent.x == INT_MIN || penum->x_extent.x == INT_MAX ||
@@ -247,6 +252,7 @@ gs_image_class_0_interpolate(gx_image_enum * penum, irender_proc_t *render_fn)
         penum->y_extent.y == INT_MIN || penum->y_extent.y == INT_MAX)
     {
         /* A calculation has overflowed. Bail */
+        penum->interpolate = interp_off;
         return 0;
     }
 
