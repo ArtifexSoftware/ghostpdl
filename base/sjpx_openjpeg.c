@@ -554,6 +554,26 @@ static int decode_image(stream_jpxd_state * const state)
     return 0;
 }
 
+static int
+calc_offset_for(opj_image_t *im, int compno, int x, int y)
+{
+    int dx = im->comps[compno].dx;
+    int dy = im->comps[compno].dy;
+    int w = im->comps[compno].w;
+    int h = im->comps[compno].h;
+    int x_offset = x - im->comps[compno].x0 * dx + im->x0;
+    int y_offset = y - im->comps[compno].y0 * dy + im->y0;
+    if (x_offset < 0)
+        x_offset = 0;
+    else if (x_offset >= w * dx)
+        x_offset = w * dx - 1;
+    if (y_offset < 0)
+        y_offset = 0;
+    else if (y_offset >= h * dy)
+        y_offset = h * dy - 1;
+    return (y_offset / dy * w) + x_offset / dx;
+}
+
 static int process_one_trunk(stream_jpxd_state * const state, stream_cursor_write * pw)
 {
     /* read data from image to pw */
@@ -661,14 +681,13 @@ static int process_one_trunk(stream_jpxd_state * const state, stream_cursor_writ
                 {
                     for (i = 0; i < state->width; i++)
                     {
-                        int dx = state->image->comps[state->alpha_comp].dx;
-                        int dy = state->image->comps[state->alpha_comp].dy;
-                        int w = state->image->comps[state->alpha_comp].w;
-                        int in_offset_scaled = (y_offset/dy * w) + i / dx;
+                        int in_offset_scaled = calc_offset_for(state->image, state->alpha_comp, i, y_offset);
                         for (b=0; b<bytepp1; b++)
                             *row++ = (((state->image->comps[state->alpha_comp].data[in_offset_scaled] << shift_bit) >> (8*(bytepp1-b-1))))
                                                                      + (b==0 ? state->sign_comps[state->alpha_comp] : 0);
                     }
+                    for (; i < state->width; i++)
+                        *row++ = 0;
                 }
                 else
                 {
@@ -676,10 +695,7 @@ static int process_one_trunk(stream_jpxd_state * const state, stream_cursor_writ
                     {
                         for (compno=0; compno<img_numcomps; compno++)
                         {
-                            int dx = state->image->comps[compno].dx;
-                            int dy = state->image->comps[compno].dy;
-                            int w = state->image->comps[compno].w;
-                            int in_offset_scaled = (y_offset/dy * w) + i / dx;
+                            int in_offset_scaled = calc_offset_for(state->image, compno, i, y_offset);
                             for (b=0; b<bytepp1; b++)
                                 *row++ = (((state->image->comps[compno].data[in_offset_scaled] << shift_bit) >> (8*(bytepp1-b-1))))
                                                                                 + (b==0 ? state->sign_comps[compno] : 0);
@@ -701,13 +717,9 @@ static int process_one_trunk(stream_jpxd_state * const state, stream_cursor_writ
                 {
                     for (b=0; b<ppbyte1; b++, i++)
                     {
-                        int dx = state->image->comps[compno].dx;
-                        int dy = state->image->comps[compno].dy;
-                        int w = state->image->comps[compno].w;
-                        int in_offset_scaled = (y_offset/dy * w) + i / dx;
+                        int in_offset_scaled = calc_offset_for(state->image, compno, i, y_offset);
                         bt = bt<<state->bpp;
-                        if (i < state->width)
-                            bt += state->image->comps[compno].data[in_offset_scaled] + state->sign_comps[compno];
+                        bt += state->image->comps[compno].data[in_offset_scaled] + state->sign_comps[compno];
                     }
                     *row++ = bt;
                 }

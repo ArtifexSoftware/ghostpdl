@@ -6770,6 +6770,12 @@
     <ClCompile Include="..\jpegxr\cw_emit_boxed.c">
       <Filter>jpegxr</Filter>
     </ClCompile>
+    <ClCompile Include="..\base\sjpx_openjpeg.c">
+      <Filter>base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\base\sjpx_none.c">
+      <Filter>base</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\base\aes.h">
