@@ -1303,6 +1303,8 @@
     <ClCompile Include="..\base\sjpegd.c" />
     <ClCompile Include="..\base\sjpege.c" />
     <ClCompile Include="..\base\sjpx.c" />
+    <ClCompile Include="..\base\sjpx_none.c" />
+    <ClCompile Include="..\base\sjpx_openjpeg.c" />
     <ClCompile Include="..\base\slzwc.c" />
     <ClCompile Include="..\base\slzwd.c" />
     <ClCompile Include="..\base\slzwe.c" />

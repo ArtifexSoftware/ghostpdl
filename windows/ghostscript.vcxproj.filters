@@ -307,9 +307,6 @@
     <Filter Include="brotli\include">
       <UniqueIdentifier>{663e2d48-2115-4950-8027-73a9b1267ccf}</UniqueIdentifier>
     </Filter>
-    <Filter Include="freetype\hvf">
-      <UniqueIdentifier>{32974c0a-adaa-4687-a706-18141dfce998}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Resource\CMap\78-EUC-H">
@@ -6773,20 +6770,11 @@
     <ClCompile Include="..\jpegxr\cw_emit_boxed.c">
       <Filter>jpegxr</Filter>
     </ClCompile>
-    <ClCompile Include="..\freetype\src\hvf\hvf.c">
-      <Filter>freetype\hvf</Filter>
+    <ClCompile Include="..\base\sjpx_openjpeg.c">
+      <Filter>base</Filter>
     </ClCompile>
-    <ClCompile Include="..\freetype\src\hvf\hvfdrv.c">
-      <Filter>freetype\hvf</Filter>
-    </ClCompile>
-    <ClCompile Include="..\freetype\src\hvf\hvfload.c">
-      <Filter>freetype\hvf</Filter>
-    </ClCompile>
-    <ClCompile Include="..\freetype\src\hvf\hvfobjs.c">
-      <Filter>freetype\hvf</Filter>
-    </ClCompile>
-    <ClCompile Include="..\freetype\src\truetype\ttvarc.c">
-      <Filter>freetype\truetype</Filter>
+    <ClCompile Include="..\base\sjpx_none.c">
+      <Filter>base</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -10353,21 +10341,6 @@
     </ClInclude>
     <ClInclude Include="..\base\sbrotlix.h">
       <Filter>base %28.h%29</Filter>
-    </ClInclude>
-    <ClInclude Include="..\freetype\src\hvf\hvfdrv.h">
-      <Filter>freetype\hvf</Filter>
-    </ClInclude>
-    <ClInclude Include="..\freetype\src\hvf\hvferror.h">
-      <Filter>freetype\hvf</Filter>
-    </ClInclude>
-    <ClInclude Include="..\freetype\src\hvf\hvfload.h">
-      <Filter>freetype\hvf</Filter>
-    </ClInclude>
-    <ClInclude Include="..\freetype\src\hvf\hvfobjs.h">
-      <Filter>freetype\hvf</Filter>
-    </ClInclude>
-    <ClInclude Include="..\freetype\src\truetype\ttvarc.h">
-      <Filter>freetype\truetype</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
