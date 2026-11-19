@@ -3285,7 +3285,10 @@ static int downscaler_process_fn(void *arg_, gx_device *dev, gx_device *bdev, co
     code = dev_proc(bdev, get_bits_rectangle)(bdev, &in_rect, &params);
     if (code < 0)
         return code;
-    raster_in = params.raster;
+    if (params.options & GB_RASTER_STANDARD)
+        raster_in = bitmap_raster(bdev->width * bdev->color_info.depth);
+    else
+        raster_in = params.raster;
     in_ptr = params.data[0];
 
     /* Where do we write it to? */
