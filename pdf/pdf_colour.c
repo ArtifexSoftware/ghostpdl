@@ -1037,6 +1037,11 @@ static int pdfi_create_icc(pdf_context *ctx, char *Name, stream *s, int ncomps, 
                 pcs->cmm_icc_profile_data = ctx->pgs->icc_manager->default_cmyk;
                 break;
             default:
+                /* If we don't end up overriding the profile, we need the profile
+                   we created to end with the right ref count after the -2 adjust and
+                   increment below, so need to increment it here.
+                 */
+                rc_increment(pcs->cmm_icc_profile_data);
                 break;
         }
         /* Have one increment from the color space.  Having these tied
