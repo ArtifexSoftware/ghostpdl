@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -42,12 +42,15 @@ zcs_begin_map(i_ctx_t *i_ctx_p, gs_color_space *pcs, gs_indexed_map ** pmap, con
     gs_memory_t *mem = gs_gstate_memory(igs);
     int space = imemory_space((gs_ref_memory_t *)mem);
     int num_components = cs_num_components(base_space);
-    int num_values = num_entries * num_components;
+    int num_values;
     gs_indexed_map *map;
-    int code = alloc_indexed_map(&map, num_values, mem,
-                                 "setcolorspace(mapped)");
+    int code;
     es_ptr ep;
 
+    if ((code = check_int_multiply(num_entries, num_components, &num_values) < 0))
+        return_error(gs_error_rangecheck);
+
+    code = alloc_indexed_map(&map, num_values, mem, "setcolorspace(mapped)");
     if (code < 0)
         return code;
     *pmap = map;
