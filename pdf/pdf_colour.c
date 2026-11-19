@@ -2290,23 +2290,33 @@ all_error:
             switch (pdfi_type_of(subtype)) {
                 case PDF_NAME:
                 case PDF_STRING:
-                    if (pdfi_name_or_string_is(subtype, (char *)"DeviceN")) {
+                    if (pdfi_name_or_string_is(subtype, "DeviceN")) {
                         pcs->params.device_n.subtype = gs_devicen_DeviceN;
                     } else {
-                        if (pdfi_name_or_string_is(subtype, (char *)"NChannel")) {
+                        if (pdfi_name_or_string_is(subtype, "NChannel")) {
                             pcs->params.device_n.subtype = gs_devicen_NChannel;
                         } else {
-                            pdfi_countdown(subtype);
-                            code = gs_note_error(gs_error_rangecheck);
-                            goto pdfi_devicen_error;
+                            /* In the event of an unrecognised Subtype name/string, default to treating it as missing
+                               unless PDFSTOPONERROR is set
+                             */
+                            if ((code = pdfi_set_error_stop(ctx, gs_error_typecheck, NULL, E_PDF_BAD_SUBTYPE, "pdfi_create_DeviceN", NULL)) < 0) {
+                                pdfi_countdown(subtype);
+                                goto pdfi_devicen_error;
+                            }
+                            pcs->params.device_n.subtype = gs_devicen_DeviceN;
                         }
                     }
                     pdfi_countdown(subtype);
                     break;
                 default:
-                    pdfi_countdown(subtype);
-                    code = gs_note_error(gs_error_typecheck);
-                    goto pdfi_devicen_error;
+                    /* In the event of the wrong Subtype object type, default to treating it as missing
+                       unless PDFSTOPONERROR is set
+                     */
+                    if ((code = pdfi_set_error_stop(ctx, gs_error_typecheck, NULL, E_PDF_BAD_SUBTYPE, "pdfi_create_DeviceN", NULL)) < 0) {
+                        pdfi_countdown(subtype);
+                        goto pdfi_devicen_error;
+                    }
+                    pcs->params.device_n.subtype = gs_devicen_DeviceN;
             }
         }
 
