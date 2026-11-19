@@ -407,11 +407,16 @@ int pdfi_read_Pages(pdf_context *ctx)
     pdf_array *a = NULL;
     int code, pagecount = 0;
     double d;
+    pdf_dict *r;
 
     if (ctx->args.pdfdebug)
         outprintf(ctx->memory, "%% Reading Pages dictionary\n");
 
-    code = pdfi_dict_get(ctx, ctx->Root, "Pages", &o1);
+    /* See comment in pdfi_read_Root() for details */
+    r = ctx->Root;
+    pdfi_countup(r);
+    code = pdfi_dict_get(ctx, r, "Pages", &o1);
+    pdfi_countdown(r);
     if (code < 0)
         return code;
 
