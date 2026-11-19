@@ -2314,9 +2314,13 @@ int pdfi_form_execgroup(pdf_context *ctx, pdf_dict *page_dict, pdf_stream *xobje
         goto exit;
 
     if (GroupGState) {
+        /* Don't let setting the gstate free something we're about to use */
+        igs->GroupGState = NULL;
+
         code = pdfi_gs_setgstate(ctx->pgs, GroupGState);
         if (code < 0)
             goto exit2;
+        igs->GroupGState = GroupGState;
     }
 
     /* Override the colorspace if specified */

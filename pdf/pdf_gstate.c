@@ -67,23 +67,18 @@ int pdfi_get_blend_mode(pdf_context *ctx, pdf_name *name, gs_blend_mode_t *mode)
 
 void pdfi_gstate_smask_install(pdfi_int_gstate *igs, gs_memory_t *memory, pdf_dict *SMask, gs_gstate *gstate)
 {
-    void *client_data_save;
-
     if (!SMask)
         return;
+
+    igs->GroupGState = gs_gstate_copy(gstate, memory);
+
     igs->memory = memory;
     igs->SMask = SMask;
     pdfi_countup(SMask);
-    client_data_save = gstate->client_data;
-    gstate->client_data = NULL;
-    igs->GroupGState = gs_gstate_copy(gstate, memory);
-    gstate->client_data = client_data_save;
 }
 
 void pdfi_gstate_smask_free(pdfi_int_gstate *igs)
 {
-    if (!igs->SMask)
-        return;
     pdfi_countdown(igs->SMask);
     igs->SMask = NULL;
     if (igs->GroupGState)
