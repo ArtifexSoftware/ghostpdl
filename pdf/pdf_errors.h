@@ -99,4 +99,5 @@ PARAM(E_PDF_INVALID_JPX_HDR,           "invalid JPX header"),
 PARAM(E_PDF_JPX_CS_ERROR,              ""),
 PARAM(E_PDF_BAD_TTC_VERSION,           "Unknown TTC header version"),
 PARAM(E_PDF_INVALID_MATTE,             "Matte for an image is invalid"),
+PARAM(E_PDF_PATTERN_BAD_BASE_SPACE,    "Pattern with an invalid base color space"),
 #undef PARAM
