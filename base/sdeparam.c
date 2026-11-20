@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2024 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -196,7 +196,7 @@ s_DCTE_put_params(gs_param_list * plist, stream_DCT_state * pdct)
      * Required parameters for DCTEncode.
      * (DCTDecode gets the equivalent info from the SOF marker.)
      */
-    code = gs_param_read_items(plist, &params, s_DCTE_param_items, NULL);
+    code = gs_param_read_items(plist, &params, s_DCTE_param_items, NULL, true, false);
     if (code < 0)
         return code;
     if (params.Columns <= 0 || params.Columns > 0xffff ||

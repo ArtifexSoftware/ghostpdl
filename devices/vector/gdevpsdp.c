@@ -929,7 +929,7 @@ psdf_put_image_params(const gx_device_psdf * pdev, gs_param_list * plist,
     /* Skip AutoFilter for mono images. */
     const gs_param_item_t *items =
         (pnames->items[0].key == 0 ? pnames->items + 1 : pnames->items);
-    int code = gs_param_read_items(plist, params, items, mem);
+    int code = gs_param_read_items(plist, params, items, mem, true, false);
     if (code < 0)
         ecode = code;
 
@@ -1146,7 +1146,7 @@ gdev_psdf_put_params(gx_device * dev, gs_param_list * plist)
 
     /* General parameters. */
 
-    code = gs_param_read_items(plist, &params, psdf_param_items, NULL);
+    code = gs_param_read_items(plist, &params, psdf_param_items, NULL, true, false);
     if (code < 0)
         return code;
 

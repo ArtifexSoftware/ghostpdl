@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -100,10 +100,94 @@ param_init_enumerator(gs_param_enumerator_t * enumerator)
 static const byte xfer_item_sizes[] = {
     GS_PARAM_TYPE_SIZES(0)
 };
+
+int gs_resolve_copied_param_items(void *keep, void *discard, const gs_param_item_t * items, gs_memory_t *mem)
+{
+    const gs_param_item_t *pi;
+    for (pi = items; pi->key != 0; ++pi) {
+        const char *key = pi->key;
+        void *pvalue_keep = (void *)((char *)keep + pi->offset);
+        void *pvalue_discard = (void *)((char *)discard + pi->offset);
+        gs_param_typed_value typed;
+        int code;
+
+        typed.type = pi->type;
+        if (typed.type != pi->type)	/* shouldn't happen! */
+            return_error(gs_error_typecheck);
+        switch(typed.type)
+        {
+            case gs_param_type_dict:
+            case gs_param_type_dict_int_keys:
+            case gs_param_type_array:
+                return_error(gs_error_rangecheck);
+            case gs_param_type_string:
+            case gs_param_type_name:
+                {
+                    gs_string *s_keep, *s_discard;
+                    s_keep = ((gs_string *)pvalue_keep);
+                    s_discard = ((gs_string *)pvalue_discard);
+                    if (s_keep->data != s_discard->data) {
+                        gs_free_string(mem, s_discard->data, s_discard->size, "gs_param_read_items");
+                        s_discard->data = NULL;
+                        s_discard->size = 0;
+                    }
+                }
+                break;
+            case gs_param_type_int_array:
+            case gs_param_type_float_array:
+            case gs_param_type_string_array:
+            case gs_param_type_name_array:
+                {
+                    gs_param_string_array *sa_keep, *sa_discard;
+
+                    sa_keep = ((gs_param_string_array *)pvalue_keep);
+                    sa_discard = ((gs_param_string_array *)pvalue_discard);
+                    if (sa_keep->data != sa_discard->data) {
+                        if (typed.type == gs_param_type_name_array ||
+                            typed.type == gs_param_type_string_array) {
+                            /* Free the strings. */
+                            int i;
+                            gs_param_string *arr;
+                            union { const gs_param_string *cs; gs_param_string *s; } u;
+                            u.cs = sa_discard->data;
+                            arr = u.s; /* Hideous dodge to avoid the const. */
+                            for (i = 0; i < typed.value.sa.size; i++) {
+                                /* Hideous hackery to get around the const nature of gs_param_strings. */
+                                gs_string *arr_non_const = (gs_string *)(void *)(&arr[i]);
+                                if (arr[i].persistent == 0)
+                                    gs_free_string(mem, arr_non_const->data, arr_non_const->size, "gs_param_read_items");
+                                arr_non_const->data = NULL;
+                                arr_non_const->size = 0;
+                            }
+                        }
+                        gs_free_const_object(mem, sa_discard->data, "gs_param_read_items");
+                        sa_discard->data = NULL;
+                        sa_discard->size = 0;
+                    }
+                }
+                break;
+            default:
+                break;
+        }
+    }
+    return 0;
+}
+
+/* free_on_new and never_replace are for the pdfwrite distillerparams usage. We copy the device
+ * which is where the parameters are stored, and if anything fails we copy the old values back again
+ * from teh copy. However; if we actually free anything (such as string or array members), then we
+ * can't simply copy the stored values back. Similarly, if we just replace the contents of strings
+ * or arrays (because they are already the right size) then we won't be able to copy back the
+ * stored values on error.
+ * The function resolve_copied_param_items above is used at the end of the function to discard/free
+ * the items we are no longer using, whether that be the original or new values.
+ * Yes this is all quite ugly, but there are other users of this function (none of which actually
+ * have any string or array parameters).
+ */
 int
 gs_param_read_items(gs_param_list * plist, void *obj,
                     const gs_param_item_t * items,
-                    gs_memory_t *mem)
+                    gs_memory_t *mem, bool free_on_new, bool never_replace)
 {
     const gs_param_item_t *pi;
     int ecode = 0;
@@ -145,8 +229,9 @@ gs_param_read_items(gs_param_list * plist, void *obj,
                         }
                         /* Free any existing data before copying into it. */
                         s = ((gs_string *)pvalue);
-                        if (typed.value.s.size != s->size) {
-                            gs_free_string(mem, s->data, s->size, "gs_param_read_items");
+                        if (typed.value.s.size != s->size || never_replace) {
+                            if (free_on_new)
+                                gs_free_string(mem, s->data, s->size, "gs_param_read_items");
                             s->data = NULL;
                             s->size = 0;
                             copy = gs_alloc_string(mem, typed.value.s.size, "gs_param_read_items");
@@ -179,28 +264,30 @@ gs_param_read_items(gs_param_list * plist, void *obj,
                         /* Free any existing data before copying into it. */
                         eltsize = gs_param_type_base_sizes[typed.type];
                         sa = ((gs_param_string_array *)pvalue);
-                        if (typed.value.ia.size != sa->size) {
+                        if (typed.value.ia.size != sa->size || never_replace) {
                             void *copy;
-                            if (typed.type == gs_param_type_name_array ||
-                                typed.type == gs_param_type_string_array) {
-                                /* Free the strings. */
-                                int i;
-                                gs_param_string *arr;
-                                union { const gs_param_string *cs; gs_param_string *s; } u;
-                                u.cs = sa->data;
-                                arr = u.s; /* Hideous dodge to avoid the const. */
-                                for (i = 0; i < typed.value.sa.size; i++) {
-                                    /* Hideous hackery to get around the const nature of gs_param_strings. */
-                                    gs_string *arr_non_const = (gs_string *)(void *)(&arr[i]);
-                                    if (arr[i].persistent == 0)
-                                        gs_free_string(mem, arr_non_const->data, arr_non_const->size, "gs_param_read_items");
-                                    arr_non_const->data = NULL;
-                                    arr_non_const->size = 0;
+                            if (free_on_new) {
+                                if (typed.type == gs_param_type_name_array ||
+                                    typed.type == gs_param_type_string_array) {
+                                    /* Free the strings. */
+                                    int i;
+                                    gs_param_string *arr;
+                                    union { const gs_param_string *cs; gs_param_string *s; } u;
+                                    u.cs = sa->data;
+                                    arr = u.s; /* Hideous dodge to avoid the const. */
+                                    for (i = 0; i < typed.value.sa.size; i++) {
+                                        /* Hideous hackery to get around the const nature of gs_param_strings. */
+                                        gs_string *arr_non_const = (gs_string *)(void *)(&arr[i]);
+                                        if (arr[i].persistent == 0)
+                                            gs_free_string(mem, arr_non_const->data, arr_non_const->size, "gs_param_read_items");
+                                        arr_non_const->data = NULL;
+                                        arr_non_const->size = 0;
+                                    }
                                 }
+                                gs_free_const_object(mem, sa->data, "gs_param_read_items");
+                                sa->data = NULL;
+                                sa->size = 0;
                             }
-                            gs_free_const_object(mem, sa->data, "gs_param_read_items");
-                            sa->data = NULL;
-                            sa->size = 0;
                             copy = gs_alloc_bytes(mem, eltsize * typed.value.s.size, "gs_param_read_items");
                             if (copy == NULL)
                                 return_error(gs_error_VMerror);

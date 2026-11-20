@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2024 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -392,11 +392,11 @@ int
 s_DCT_put_params(gs_param_list * plist, stream_DCT_state * pdct)
 {
     int code =
-    gs_param_read_items(plist, pdct, s_DCT_param_items, NULL);
+    gs_param_read_items(plist, pdct, s_DCT_param_items, NULL, true, false);
 
     if (code < 0)
         return code;
-    code = gs_param_read_items(plist, pdct->data.common, jsd_param_items, NULL);
+    code = gs_param_read_items(plist, pdct->data.common, jsd_param_items, NULL, true, false);
     if (code < 0)
         return code;
     if (pdct->data.common->Picky < 0 || pdct->data.common->Picky > 1 ||
