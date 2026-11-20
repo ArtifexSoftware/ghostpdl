@@ -614,7 +614,7 @@ gdev_pdf_put_params_impl(gx_device * dev, const gx_device_pdf * save_dev, gs_par
         ObjStms_set = true;
 
     {
-        code = gs_param_read_items(plist, pdev, pdf_param_items, pdev->pdf_memory);
+        code = gs_param_read_items(plist, pdev, pdf_param_items, pdev->pdf_memory, false, true);
         if (code < 0 || (code = param_read_bool(plist, "ForOPDFRead", &ForOPDFRead)) < 0)
         {
         }
@@ -1006,6 +1006,8 @@ gdev_pdf_put_params_impl(gx_device * dev, const gx_device_pdf * save_dev, gs_par
     else
         pdev->params.UseBrotliCompression = pdev->UseBrotli;
 
+    (void)gs_resolve_copied_param_items(pdev, save_dev, pdf_param_items, pdev->pdf_memory);
+
     return 0;
  fail:
     /* Restore all the parameters to their original state. */
@@ -1016,6 +1018,7 @@ gdev_pdf_put_params_impl(gx_device * dev, const gx_device_pdf * save_dev, gs_par
     {
         const gs_param_item_t *ppi = pdf_param_items;
 
+        code = gs_resolve_copied_param_items(save_dev, pdev, pdf_param_items, pdev->pdf_memory);
         for (; ppi->key; ++ppi)
             memcpy((char *)pdev + ppi->offset,
                    (char *)save_dev + ppi->offset,

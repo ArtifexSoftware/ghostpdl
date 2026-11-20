@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -485,9 +485,10 @@ typedef struct gs_param_item_s {
  * For param_write_items, if a parameter value is equal to the value in
  * the optional default_obj, the item isn't transferred.
  */
+int gs_resolve_copied_param_items(void *keep, void *discard, const gs_param_item_t * items, gs_memory_t *mem);
 int gs_param_read_items(gs_param_list * plist, void *obj,
                         const gs_param_item_t * items,
-                        gs_memory_t *mem);
+                        gs_memory_t *mem, bool free_on_new, bool never_replace);
 int gs_param_write_items(gs_param_list * plist, const void *obj,
                          const void *default_obj,
                          const gs_param_item_t * items);
