@@ -80,6 +80,9 @@ static int pdfi_add_to_cache(pdf_context *ctx, pdf_obj *o)
             if (entry->next)
                 ((pdf_obj_cache_entry *)entry->next)->previous = NULL;
             ctx->xref_table->xref[entry->o->object_num].cache = NULL;
+            /* The following can only occur here if PDFCacheSize == 1 */
+            if (entry == ctx->cache_MRU)
+                ctx->cache_MRU = NULL;
             pdfi_countdown(entry->o);
             ctx->cache_entries--;
             gs_free_object(ctx->memory, entry, "pdfi_add_to_cache, free LRU");
