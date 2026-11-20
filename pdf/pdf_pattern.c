@@ -1,4 +1,4 @@
-/* Copyright (C) 2019-2025 Artifex Software, Inc.
+/* Copyright (C) 2019-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -789,8 +789,18 @@ pdfi_pattern_create(pdf_context *ctx, pdf_array *color_array, pdf_dict *stream_d
         code = pdfi_create_colorspace(ctx, base_obj, stream_dict, page_dict, &base_space, false);
         if (code < 0)
             goto exit;
-        pcs->base_space = base_space;
-        pcs->params.pattern.has_base_space = true;
+        if (cs_num_components(base_space) < 0) {
+            rc_decrement_only_cs(base_space, "create_Pattern");
+            if ((code = pdfi_set_error_stop(ctx, gs_error_rangecheck, NULL, E_PDF_PATTERN_BAD_BASE_SPACE, "pdfi_pattern_create", NULL)) < 0) {
+                goto exit;
+            }
+            pcs->base_space = NULL;
+            pcs->params.pattern.has_base_space = false;
+        }
+        else {
+            pcs->base_space = base_space;
+            pcs->params.pattern.has_base_space = true;
+        }
     }
     if (ppcs != NULL) {
         *ppcs = pcs;
