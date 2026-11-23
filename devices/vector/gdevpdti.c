@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -620,12 +620,16 @@ pdf_start_charproc_accum(gx_device_pdf *pdev)
  */
 int
 pdf_set_charproc_attrs(gx_device_pdf *pdev, gs_font *font, double *pw, int narg,
-                gs_text_cache_control_t control, gs_char ch, bool scale_100)
+                gs_text_cache_control_t control, gs_char ch, gs_text_enum_t *pte, bool scale_100)
 {
+    pdf_text_enum_t *penum = (pdf_text_enum_t *)pte;
     pdf_font_resource_t *pdfont;
-    pdf_resource_t *pres = pdev->accumulating_substream_resource;
+    pdf_resource_t *pres = penum->charproc_resource;
     pdf_char_proc_t *pcp;
     int code;
+
+    if (penum->charproc_resource == NULL)
+        pres = pdev->accumulating_substream_resource;
 
     if (pres == NULL)
         return_error(gs_error_undefined);
