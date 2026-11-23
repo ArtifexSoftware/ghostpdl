@@ -278,6 +278,7 @@ int cos_stream_release_pieces(gx_device_pdf *pdev, cos_stream_t *pcs);
 cos_dict_t *cos_stream_dict(cos_stream_t *);
 
 /* Remove an element from a cos_dict */
+int cos_dict_delete(cos_dict_t *pcd, const byte *key_data, uint key_size);
 int cos_dict_delete_c_key(cos_dict_t *pcd, const char *key);
 
 /*

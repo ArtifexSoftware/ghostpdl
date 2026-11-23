@@ -1212,12 +1212,14 @@ pdfmark_annot(gx_device_pdf * pdev, gs_param_string * pairs, uint count,
         return code;
     code = cos_dict_put_c_strings(pcd, "/Type", "/Annot");
     if (code < 0) {
+        (void)cos_dict_delete(pdev->local_named_objects, objname->data, objname->size);
         (void)pdf_obj_mark_unused(pdev, pcd->id);
         cos_free((cos_object_t *)pcd, "pdfmark_annot");
         return code;
     }
     code = pdfmark_put_ao_pairs(pdev, pcd, pairs, count, pctm, &params, false);
     if (code < 0) {
+        (void)cos_dict_delete(pdev->local_named_objects, objname->data, objname->size);
         (void)pdf_obj_mark_unused(pdev, pcd->id);
         cos_free((cos_object_t *)pcd, "pdfmark_annot");
         return code;
@@ -1225,6 +1227,7 @@ pdfmark_annot(gx_device_pdf * pdev, gs_param_string * pairs, uint count,
     if (params.src_pg >= 0)
         page_index = params.src_pg;
     if (pdf_page_id(pdev, page_index + 1) <= 0) {
+        (void)cos_dict_delete(pdev->local_named_objects, objname->data, objname->size);
         (void)pdf_obj_mark_unused(pdev, pcd->id);
         cos_free((cos_object_t *)pcd, "pdfmark_annot");
         return_error(gs_error_rangecheck);
@@ -1233,6 +1236,7 @@ pdfmark_annot(gx_device_pdf * pdev, gs_param_string * pairs, uint count,
     if (annots == 0) {
         annots = cos_array_alloc(pdev, "pdfmark_annot");
         if (annots == 0) {
+            (void)cos_dict_delete(pdev->local_named_objects, objname->data, objname->size);
             (void)pdf_obj_mark_unused(pdev, pcd->id);
             cos_free((cos_object_t *)pcd, "pdfmark_annot");
             return_error(gs_error_VMerror);
@@ -1715,14 +1719,22 @@ pdfmark_DEST(gx_device_pdf * pdev, gs_param_string * pairs, uint count,
         return code;
     code = cos_dict_put_c_key_string(ddict, "/D", (byte *)dest,
                                      strlen(dest));
-    for (i = 0; code >= 0 && i < count; i += 2)
+    if (code < 0) {
+        (void)cos_dict_delete(pdev->local_named_objects, objname->data, objname->size);
+        return code;
+    }
+
+    for (i = 0; code >= 0 && i < count; i += 2) {
         if (!pdf_key_eq(&pairs[i], "/Dest") &&
             !pdf_key_eq(&pairs[i], "/Page") &&
             !pdf_key_eq(&pairs[i], "/View")
             )
             code = pdfmark_put_pair(ddict, &pairs[i]);
-    if (code < 0)
-        return code;
+        if (code < 0) {
+            (void)cos_dict_delete(pdev->local_named_objects, objname->data, objname->size);
+            return code;
+        }
+    }
     COS_WRITE_OBJECT(ddict, pdev, resourceOther);
     COS_OBJECT_VALUE(&value, ddict);
     COS_RELEASE(ddict, "pdfmark_DEST(Dests dict)");
