@@ -844,7 +844,7 @@ cos_dict_element_free(cos_dict_t *pcd, cos_dict_element_t *pcde,
     gs_free_object(mem, pcde, cname);
 }
 
-static int
+int
 cos_dict_delete(cos_dict_t *pcd, const byte *key_data, uint key_size)
 {
     cos_dict_element_t *pcde = pcd->elements, *prev = 0;
