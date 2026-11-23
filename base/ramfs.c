@@ -125,7 +125,7 @@ static int resize(ramfile * file,int size)
        so doing the following calculation as unsigned should be sufficient to
        avoid overflow at this level.
      */
-    int newblocks = (int)(((unsigned int)size)+RAMFS_BLOCKSIZE-1)/RAMFS_BLOCKSIZE;
+    int newblocks = (int)((((unsigned int)size)+RAMFS_BLOCKSIZE-1)/RAMFS_BLOCKSIZE);
     void *buf;
 
     if(newblocks > file->blocks) {
