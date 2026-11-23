@@ -2613,11 +2613,15 @@ pdfi_create_indexed(pdf_context *ctx, pdf_array *color_array, int index,
     }
     /* NOTE: we don't need to increment the reference to pcs_base, since it is already 1 */
     pcs->base_space = pcs_base;
+    /* We do, however, have to NULL the local pointer, so the cleanup code doesn't
+       decrement the ref count from here onwards.
+     */
+    pcs_base = NULL;
 
     pcs->params.indexed.lookup.table.size = num_values;
     pcs->params.indexed.use_proc = 0;
     pcs->params.indexed.hival = hival;
-    pcs->params.indexed.n_comps = cs_num_components(pcs_base);
+    pcs->params.indexed.n_comps = cs_num_components(pcs->base_space);
     pcs->params.indexed.lookup.table.data = Buffer;
     Buffer = NULL;
 
