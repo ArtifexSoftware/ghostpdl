@@ -449,6 +449,25 @@ devn_get_params(gx_device * pdev, gs_param_list * plist,
 }
 #undef set_param_array
 
+static int
+gs_check_separation_name_validity(const char *n, size_t l)
+{
+    int i;
+    static const char *proscribed_separation_names[] = {
+        "Default",
+        "None",
+        "All"
+    };
+    static const size_t proscribed_separation_names_len = (sizeof(proscribed_separation_names))/(sizeof(proscribed_separation_names[0]));
+
+    for (i = 0; i < proscribed_separation_names_len; i++) {
+        if (l == strlen(proscribed_separation_names[i]) && memcmp(n, proscribed_separation_names[i], l) == 0) {
+            return_error(gs_error_configurationerror);
+        }
+    }
+    return 0;
+}
+
 #define BEGIN_ARRAY_PARAM(pread, pname, pa, psize, e)\
     BEGIN\
     switch (code = pread(plist, (param_name = pname), &(pa))) {\
@@ -549,6 +568,10 @@ devn_put_params(gx_device * pdev, gs_param_list * plist,
              * up the number of new inks
              */
             for (i = 0; i < num_names; i++) {
+                /* Check the name is allowed */
+                if ((code = gs_check_separation_name_validity((const char *)scna.data[i].data, scna.data[i].size)) < 0)
+                    return code;
+
                 /* Verify that the name is not one of our process colorants */
                 if (!check_process_color_names(pcomp_names, &scna.data[i])) {
                     if (check_separation_names(pdev, pdevn_params, (const char *)scna.data[i].data, scna.data[i].size, 0, 0) < 0)
