@@ -752,6 +752,9 @@ int pdfi_page_get_dict(pdf_context *ctx, uint64_t page_num, pdf_dict **dict)
     int code = 0;
     uint64_t page_offset = 0;
 
+    if (page_num >= ctx->num_pages)
+        return_error(gs_error_rangecheck);
+
     code = pdfi_loop_detector_mark(ctx);
     if (code < 0)
         return code;
