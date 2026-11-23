@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -99,6 +99,7 @@ typedef struct pdf_text_enum_s {
     gs_text_enum_common;
     gs_text_enum_t *pte_default;
     bool charproc_accum;
+    pdf_resource_t *charproc_resource;
     bool cdevproc_callout;
     bool text_clipped;
     double cdevproc_result[10];
@@ -107,9 +108,9 @@ typedef struct pdf_text_enum_s {
 } pdf_text_enum_t;
 #define private_st_pdf_text_enum()\
   extern_st(st_gs_text_enum);\
-  gs_private_st_suffix_add2(st_pdf_text_enum, pdf_text_enum_t,\
+  gs_private_st_suffix_add3(st_pdf_text_enum, pdf_text_enum_t,\
     "pdf_text_enum_t", pdf_text_enum_enum_ptrs, pdf_text_enum_reloc_ptrs,\
-    st_gs_text_enum, pte_default, cgp)
+    st_gs_text_enum, pte_default, cgp, charproc_resource)
 
 /*
  * Define quantities derived from the current font and CTM, used within

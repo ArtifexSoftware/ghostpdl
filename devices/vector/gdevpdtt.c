@@ -252,10 +252,11 @@ pdf_text_set_cache(gs_text_enum_t *pte, const double *pw,
             }
             if (!pdev->PS_accumulator && !pdev->Scaled_accumulator)
                 code = pdf_set_charproc_attrs(pdev, pte->current_font,
-                        pw1, narg, control, penum->returned.current_char, false);
-            else
+                        pw1, narg, control, penum->returned.current_char, (gs_text_enum_t *)penum, false);
+            else {
                 code = pdf_set_charproc_attrs(pdev, pte->current_font,
-                        pw1, narg, control, penum->output_char_code, true);
+                        pw1, narg, control, penum->output_char_code, (gs_text_enum_t *)penum, true);
+            }
             if (code < 0)
                 return code;
             /* Prevent writing the clipping path to charproc.
@@ -728,6 +729,7 @@ gdev_pdf_text_begin(gx_device * dev, gs_gstate * pgs,
     penum->pte_default = 0;
     penum->charproc_accum = false;
     pdev->accumulating_charproc = false;
+    penum->charproc_resource = NULL;
     penum->cdevproc_callout = false;
     penum->text_clipped = false;
     penum->returned.total_width.x = penum->returned.total_width.y = 0;
@@ -3131,6 +3133,7 @@ static int install_PS_charproc_accumulator(gx_device_pdf *pdev, gs_text_enum_t *
         pdev->font3 = (pdf_resource_t *)pdfont;
         pdev->substream_Resources = pdfont->u.simple.s.type3.Resources;
         penum->charproc_accum = true;
+        penum->charproc_resource = pdev->accumulating_substream_resource;
         pdev->accumulating_charproc = true;
         pdev->charproc_BBox.p.x = 10000;
         pdev->charproc_BBox.p.y = 10000;
