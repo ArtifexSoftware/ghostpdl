@@ -143,7 +143,7 @@ zcheckpassword(i_ctx_t *i_ctx_p)
         result = 1;
 
     if (i_ctx_p->system_params.SystemParamsPassword != NULL && strlen(i_ctx_p->system_params.SystemParamsPassword) < 64) {
-        memcpy(pass.data, i_ctx_p->system_params.SystemParamsPassword, strlen(i_ctx_p->system_params.SystemParamsPassword));;
+        memcpy(pass.data, i_ctx_p->system_params.SystemParamsPassword, strlen(i_ctx_p->system_params.SystemParamsPassword));
         pass.size = strlen(i_ctx_p->system_params.SystemParamsPassword);
     } else {
         pass.data[0] = 0x00;
@@ -699,7 +699,7 @@ static int
 set_SystemParamsPassword(i_ctx_t *i_ctx_p, gs_param_string *pval)
 {
     if (i_ctx_p->system_params.SystemParamsPassword != NULL){
-        gs_free_object(imemory->non_gc_memory, i_ctx_p->system_params.PercentDiskGenericResourceDir, "set_SystemParamsPassword");
+        gs_free_object(imemory->non_gc_memory, i_ctx_p->system_params.SystemParamsPassword, "set_SystemParamsPassword");
     }
     i_ctx_p->system_params.SystemParamsPassword = (char *)gs_alloc_bytes(imemory->non_gc_memory, pval->size + 1, "set_SystemParamsPassword");
     if (i_ctx_p->system_params.SystemParamsPassword == NULL)
@@ -751,7 +751,7 @@ zsetsystemparams(i_ctx_t *i_ctx_p)
     if (code < 0)
         return code;
     if (i_ctx_p->system_params.SystemParamsPassword != NULL && strlen(i_ctx_p->system_params.SystemParamsPassword) < 64) {
-        memcpy(pass.data, i_ctx_p->system_params.SystemParamsPassword, strlen(i_ctx_p->system_params.SystemParamsPassword));;
+        memcpy(pass.data, i_ctx_p->system_params.SystemParamsPassword, strlen(i_ctx_p->system_params.SystemParamsPassword));
         pass.size = strlen(i_ctx_p->system_params.SystemParamsPassword);
     } else {
         pass.data[0] = 0x00;
