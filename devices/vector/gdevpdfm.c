@@ -2896,7 +2896,7 @@ pdfmark_BDC(gx_device_pdf *pdev, gs_param_string *pairs, uint count,
     else /* << inline prop dict >> */
     {
         /* strip << and >> */
-        if ((pairs[1].data)[0]=='<'&&(pairs[1].data)[1]=='<')
+        if (pairs[1].data > 4 && (pairs[1].data)[0]=='<'&&(pairs[1].data)[1]=='<')
         {
             int ix = 0;
             byte *p = (byte *)pairs[1].data;
@@ -2939,7 +2939,9 @@ pdfmark_BDC(gx_device_pdf *pdev, gs_param_string *pairs, uint count,
         }
         else {
             if ((pairs[1].data)[pairs[1].size-1]!='R') {
-                if ((pairs[1].data)[pairs[1].size-2]==' ' && (pairs[1].data)[pairs[1].size-1]!='R')
+                if (pairs[1].size < 5 ||
+                    (pairs[1].data)[pairs[1].size-4]!=' ' || (pairs[1].data)[pairs[1].size-2]!='0' ||
+                    (pairs[1].data)[pairs[1].size-2]!=' ' || (pairs[1].data)[pairs[1].size-1]!='R')
                     return_error(gs_error_rangecheck);
                 if (sscanf((const char *)pairs[1].data, "%d 0 R", &id) != 1)
                     return_error(gs_error_unknownerror);
