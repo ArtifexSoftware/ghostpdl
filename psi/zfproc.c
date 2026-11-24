@@ -93,10 +93,10 @@ s_proc_init(ref * sop, stream ** psstrm, uint mode,
 
 /*
  * Note where the data string just stored in ss->data was allocated, and
- * which save was innermost at that time (if the space the string was created
- * in was local VM). The procedure may hand us a string allocated after an
- *  enclosing 'save' while the stream state itself predates that save;
- * if that save is restored, the string is freed but the stream survives,
+ * which save was innermost at that time . The procedure may hand us a
+ * string allocated after an enclosing 'save' while the stream state itself
+ * predates that save.
+ * If that save is restored, the string is freed but the stream survives,
  * so we must be able to detect this before using the string again.
  * The PLRM is explicit that PostScript program should not do this, and the
  * result is 'unpredictable'.
@@ -109,8 +109,8 @@ s_proc_record_data(i_ctx_t *i_ctx_p, stream_proc_state *ss, const ref *pdata)
 
     ss->data_memory = NULL;
     ss->data_save_id = 0;
-    if (space_index != i_vm_local)
-        return;			/* global, foreign or system VM: not restorable */
+    if (space_index == i_vm_foreign || space_index == i_vm_system)
+        return;			/* foreign or system VM: not restorable */
     mem = idmemory->spaces_indexed[space_index];
     if (mem == NULL || mem->saved == NULL)
         return;			/* no save active: string cannot be restored away */
