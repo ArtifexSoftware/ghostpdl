@@ -359,6 +359,10 @@ languagelevel 2 .setlanguagelevel
     % If the name string includes any non-regular characters,
     % write it with two preceding and one following null character(s).
     % (Null characters in the name itself are not allowed.)
+    %
+    % Exception we allow a single NULL, in case of UTF-16, we encode
+    % that by using an extra null at start and end
+    %
     % This non-standard escape convention is required for passing names
     % that include non-regular characters, because PostScript provides
     % no way to do this.  The pdf_scan_token procedure in the C code of
@@ -366,8 +370,25 @@ languagelevel 2 .setlanguagelevel
     % this convention.
     % Note that \004 may be self-delimiting in gs, but is not in standard PS.
     dup .namestring (\000\004\011\012\014\015 %()/<>[]{}) .stringbreak //null ne {
+      % Special handling for NULLs, only permit if the string is a UTF-16 and has a BOM
       dup .namestring (\000) .stringbreak //null ne {
-        1 index <000000> writestring 1 index exch write===only 1 index exch 0 write 0 write
+        % Don't permit two or more consecutive NULLs
+        dup .namestring (\000\000) search
+        {
+          pop pop pop
+          /rangecheck signalerror
+        }
+        {
+          pop
+        }ifelse
+        dup .namestring (\376\377) anchorsearch {
+          pop pop
+          1 index <000000> writestring 1 index exch write===only 1 index exch 0 write 0 write
+        }
+        {
+          pop
+          /rangecheck signalerror
+        }ifelse
       }{
         1 index <0000> writestring 1 index exch write===only 0 write
       }ifelse
