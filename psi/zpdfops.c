@@ -420,7 +420,7 @@ static int zPDFclose(i_ctx_t *i_ctx_p)
     }
 
     if (pdfctx->ctx != NULL) {
-        if (pdfctx->record != NULL) {
+        if (pdfctx->record != NULL && pdfctx->record->ps_stream != NULL) {
             pdfi_switch_t i_switch;
 
             code = gs_gsave(igs);
@@ -448,7 +448,8 @@ static int zPDFclose(i_ctx_t *i_ctx_p)
         pdfctx->ctx = NULL;
     }
     if (pdfctx->record) {
-        gs_notify_unregister(&pdfctx->record->ps_stream->notify_list, notify_remove_stream, pdfctx->record);
+        if (pdfctx->record->ps_stream != NULL)
+            gs_notify_unregister(&pdfctx->record->ps_stream->notify_list, notify_remove_stream, pdfctx->record);
         gs_free_object(pdfctx->record->pdf_stream_memory, pdfctx->record, "PDFstream record");
         pdfctx->record = NULL;
     }
