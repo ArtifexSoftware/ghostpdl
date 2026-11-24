@@ -994,11 +994,13 @@ zsetweightvector(i_ctx_t *i_ctx_p)
 {
     os_ptr op = osp;
     gs_font *pfont;
-    int code = font_param(op - 1, &pfont);
+    int code;
     gs_font_type1 *pfont1;
     int size;
     float wv[max_WeightVector];
 
+    check_op(2);
+    code = font_param(op - 1, &pfont);
     if (code < 0) {
         /* The font was not defined yet. Just ignore. See lib/gs_type1.ps . */
         pop(2);
