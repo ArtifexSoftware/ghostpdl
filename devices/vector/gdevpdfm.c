@@ -2896,7 +2896,7 @@ pdfmark_BDC(gx_device_pdf *pdev, gs_param_string *pairs, uint count,
     else /* << inline prop dict >> */
     {
         /* strip << and >> */
-        if (pairs[1].data > 4 && (pairs[1].data)[0]=='<'&&(pairs[1].data)[1]=='<')
+        if (pairs[1].size > 4 && (pairs[1].data)[0]=='<'&&(pairs[1].data)[1]=='<')
         {
             int ix = 0;
             byte *p = (byte *)pairs[1].data;
