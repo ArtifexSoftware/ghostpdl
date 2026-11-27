@@ -103,25 +103,33 @@ static int WriteDefaultSpaces(gx_device_pdf * pdev, const gs_gstate * pgs, cos_v
                 return_error(gs_error_rangecheck);
 
     /* Retrieve/Create the Resources->ColorSpace dictionary in the Pages tree */
-    Resources = (cos_dict_t *)cos_dict_find(pdev->Pages, (const byte *)"/Resources", 10);
-    if (Resources == NULL) {
+    pcos = cos_dict_find(pdev->Pages, (const byte *)"/Resources", 10);
+    if (pcos == NULL) {
         Resources = cos_dict_alloc(pdev, "WriteDefaultSpaces");
         if (Resources == NULL)
             return_error(gs_error_undefined);
         code = cos_dict_put_c_key_object(pdev->Pages, "/Resources", (cos_object_t *)Resources);
         if (code < 0)
             return code;
+    } else {
+        if (pcos->value_type != COS_VALUE_OBJECT || cos_type(pcos->contents.object) != &cos_dict_procs)
+            return_error(gs_error_typecheck);
+        Resources = (cos_dict_t *)pcos->contents.object;
     }
 
     /* Then the ColorSpace sub-dictionary */
-    ColorSpaces = (cos_dict_t *)cos_dict_find(Resources, (const byte *)"/ColorSpace", 11);
-    if(ColorSpaces == NULL) {
+    pcos = cos_dict_find(Resources, (const byte *)"/ColorSpace", 11);
+    if(pcos == NULL) {
         ColorSpaces = cos_dict_alloc(pdev, "WriteDefaultSpaces");
         if (ColorSpaces == NULL)
             return_error(gs_error_undefined);
         code = cos_dict_put_c_key_object(Resources, "/ColorSpace", (cos_object_t *)ColorSpaces);
         if (code < 0)
             return code;
+    } else {
+        if (pcos->value_type != COS_VALUE_OBJECT || cos_type(pcos->contents.object) != &cos_dict_procs)
+            return_error(gs_error_typecheck);
+        ColorSpaces = (cos_dict_t *)pcos->contents.object;
     }
 
     /* Now check to see if we already have a /Default space, if so just exit. */
@@ -157,19 +165,26 @@ static int WriteDefaultSpaces(gx_device_pdf * pdev, const gs_gstate * pgs, cos_v
      * deliberately don't count it up here; we're only using it temporarily.
      */
 
-    /* Now manufacture a colour space to attach the profile to. */
-    pcs = gs_cspace_new_ICC(pdev->memory, (gs_gstate *)pgs, 4);
-    if (pcs == NULL)
-        return_error(gs_error_undefined);
-
     switch(target) {
         case gs_color_space_index_DeviceGray:
+            /* Now manufacture a colour space to attach the profile to. */
+            pcs = gs_cspace_new_ICC(pdev->memory, (gs_gstate *)pgs, 1);
+            if (pcs == NULL)
+                return_error(gs_error_undefined);
             pcs->ICC_Alternate_space = gs_ICC_Alternate_DeviceGray;
             break;
         case gs_color_space_index_DeviceRGB:
+            /* Now manufacture a colour space to attach the profile to. */
+            pcs = gs_cspace_new_ICC(pdev->memory, (gs_gstate *)pgs, 3);
+            if (pcs == NULL)
+                return_error(gs_error_undefined);
             pcs->ICC_Alternate_space = gs_ICC_Alternate_DeviceRGB;
             break;
         case gs_color_space_index_DeviceCMYK:
+            /* Now manufacture a colour space to attach the profile to. */
+            pcs = gs_cspace_new_ICC(pdev->memory, (gs_gstate *)pgs, 4);
+            if (pcs == NULL)
+                return_error(gs_error_undefined);
             pcs->ICC_Alternate_space = gs_ICC_Alternate_DeviceCMYK;
             break;
         default:
