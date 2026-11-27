@@ -105,11 +105,9 @@ int gs_resolve_copied_param_items(void *keep, void *discard, const gs_param_item
 {
     const gs_param_item_t *pi;
     for (pi = items; pi->key != 0; ++pi) {
-        const char *key = pi->key;
         void *pvalue_keep = (void *)((char *)keep + pi->offset);
         void *pvalue_discard = (void *)((char *)discard + pi->offset);
         gs_param_typed_value typed;
-        int code;
 
         typed.type = pi->type;
         if (typed.type != pi->type)	/* shouldn't happen! */
@@ -151,7 +149,7 @@ int gs_resolve_copied_param_items(void *keep, void *discard, const gs_param_item
                             union { const gs_param_string *cs; gs_param_string *s; } u;
                             u.cs = sa_discard->data;
                             arr = u.s; /* Hideous dodge to avoid the const. */
-                            for (i = 0; i < typed.value.sa.size; i++) {
+                            for (i = 0; i < sa_discard->size; i++) {
                                 /* Hideous hackery to get around the const nature of gs_param_strings. */
                                 gs_string *arr_non_const = (gs_string *)(void *)(&arr[i]);
                                 if (arr[i].persistent == 0)

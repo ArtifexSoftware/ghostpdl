@@ -1006,7 +1006,7 @@ gdev_pdf_put_params_impl(gx_device * dev, const gx_device_pdf * save_dev, gs_par
     else
         pdev->params.UseBrotliCompression = pdev->UseBrotli;
 
-    (void)gs_resolve_copied_param_items(pdev, save_dev, pdf_param_items, pdev->pdf_memory);
+    (void)gs_resolve_copied_param_items(pdev, (gx_device_pdf *)save_dev, pdf_param_items, pdev->pdf_memory);
 
     return 0;
  fail:
@@ -1018,7 +1018,7 @@ gdev_pdf_put_params_impl(gx_device * dev, const gx_device_pdf * save_dev, gs_par
     {
         const gs_param_item_t *ppi = pdf_param_items;
 
-        code = gs_resolve_copied_param_items(save_dev, pdev, pdf_param_items, pdev->pdf_memory);
+        code = gs_resolve_copied_param_items((gx_device_pdf *)save_dev, pdev, pdf_param_items, pdev->pdf_memory);
         for (; ppi->key; ++ppi)
             memcpy((char *)pdev + ppi->offset,
                    (char *)save_dev + ppi->offset,
