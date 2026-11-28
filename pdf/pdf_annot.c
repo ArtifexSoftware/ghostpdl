@@ -1,4 +1,4 @@
-/* Copyright (C) 2019-2025 Artifex Software, Inc.
+/* Copyright (C) 2019-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -888,9 +888,9 @@ static char *pdfi_get_hexstring(pdf_context *ctx, char *outbuf, byte *inbuf, int
 
     i = 0;
     /* skip over BOM if it's there */
-    if (IS_UTF16(inbuf)) {
+    if (len > 2 && IS_UTF16(inbuf)) {
         i += 2; /* UTF-16 */
-    } else if (IS_UTF16(inbuf)) {
+    } else if (len > 1 && IS_UTF16(inbuf)) {
         i += 3; /* UTF-8 */
     }
 
@@ -3486,9 +3486,9 @@ static int pdfi_form_modV(pdf_context *ctx, pdf_string *V, pdf_string **mod_V, b
 
     *is_UTF16 = false;
 
-    if (IS_UTF8(V->data)) {
+    if (V->length > 2 && IS_UTF8(V->data)) {
         skip = 3;
-    } else if (IS_UTF16(V->data)) {
+    } else if (V->length > 1 && IS_UTF16(V->data)) {
         skip = 2;
         *is_UTF16 = true;
     }
