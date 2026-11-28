@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -500,7 +500,7 @@ fn_1ItSg_make_scaled(const gs_function_1ItSg_t *pfn,
                                 pranges, mem)) < 0 ||
         (code = fn_scale_functions((gs_function_t ***)&psfn->params.Functions,
                                    pfn->params.Functions,
-                                   pfn->params.n, pranges, false, mem)) < 0) {
+                                   pfn->params.k, pranges, false, mem)) < 0) {
         gs_function_free((gs_function_t *)psfn, true, mem);
         return code;
     }
