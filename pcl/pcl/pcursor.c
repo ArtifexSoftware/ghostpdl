@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -474,6 +474,16 @@ set_vert_motion_index(pcl_args_t * pargs, pcl_state_t * pcs)
 #endif
         pcs->vmi_cp = vcp;
 
+    /* This code removed because I can find **nothing** in the most recent PCL 5.0
+     * specification which suggests that changing the VMI should alter the current
+     * position of the cursor. This caused a customer file which set VMI (many, many
+     * time, rather pointlessly) to render incorrectly because it was resetting the
+     * cursor position. Since the VMI was large (~2.8 inches) this caused significant
+     * incorrect vertical displacement of the text. Nevertheless, this was obviously
+     * done for a reason, so I'm leaving the code in place for now, in case a good
+     * reason should emerge.
+     */
+#if 0
     /* If the cursor has not been set, the new default position should
        reflect the change in vmi.  This behavior is quite unusual and
        probably is not the way HP intended PCL devices to behave.  In
@@ -483,6 +493,7 @@ set_vert_motion_index(pcl_args_t * pargs, pcl_state_t * pcs)
        effect. */
     if (cursor_at_home)
         code = pcl_home_cursor(pcs);
+#endif
     return code;
 }
 
