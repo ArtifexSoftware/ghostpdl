@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -609,6 +609,9 @@ cached_char * cc, cached_fm_pair * pair, const gs_log2_scale_point * pscale)
 
         /* Close the device, to flush the alpha buffer if any. */
         (*dev_proc(dev, close_device)) ((gx_device *) dev);
+        /* Make sure badly behaved code can't try to render to the now closed memory device */
+        dev->width = dev->height = 0;
+        dev->base = NULL;
         gx_add_char_bits(dir, cc,
                          (gs_device_is_abuf((gx_device *) dev) ?
                           &no_scale : pscale));
