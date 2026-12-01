@@ -4437,18 +4437,27 @@ static int setdevicenspace(i_ctx_t * i_ctx_p, ref *devicenspace, int *stage, int
                     code = array_get(imemory, parr, ix, &name);
                     if (code < 0) {
                         *stage = 0;
-                        return code;
+                        break;
                     }
                     if (!r_has_type(&name, t_name)) {
                         *stage = 0;
-                        return gs_note_error(gs_error_typecheck);
+                        code = gs_note_error(gs_error_typecheck);
+                        break;
                     }
                     name_string_ref(devn_cs->params.device_n.mem, &name, &name_string);
                     devn_cs->params.device_n.process_names[ix] = (char *)gs_alloc_bytes(devn_cs->params.device_n.mem->non_gc_memory, (size_t)r_size(&name_string) + 1, "Component name");
-                    if (devn_cs->params.device_n.process_names[ix] == NULL)
-                        return_error(gs_error_VMerror);
+                    if (devn_cs->params.device_n.process_names[ix] == NULL) {
+                        code = gs_note_error(gs_error_VMerror);
+                        break;
+                    }
                     memcpy(devn_cs->params.device_n.process_names[ix], name_string.value.bytes, r_size(&name_string));
                     devn_cs->params.device_n.process_names[ix][r_size(&name_string)] = 0x00;
+                }
+                if (code < 0) {
+                    for (;ix < r_size(parr);ix++) {
+                        devn_cs->params.device_n.process_names[ix] = NULL;
+                    }
+                    return code;
                 }
             }
             /* We have a /Process dictionary, in this case the ColorSpace entry is required */
