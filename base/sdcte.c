@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2025 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -202,6 +202,8 @@ s_DCTE_process(stream_state * st, stream_cursor_read * pr,
 	        ss->phase = 4;
 	        /* falls through */
         case 4:		/* markers written, processing data */
+            if (pw->limit - pw->ptr <= 0)
+                return 1;
             while (jcdp->cinfo.image_height > jcdp->cinfo.next_scanline) {
                 int written;
 
