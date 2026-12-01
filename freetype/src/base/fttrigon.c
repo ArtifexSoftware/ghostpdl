@@ -4,7 +4,7 @@
  *
  *   FreeType trigonometric functions (body).
  *
- * Copyright (C) 2001-2025 by
+ * Copyright (C) 2001-2026 by
  * David Turner, Robert Wilhelm, and Werner Lemberg.
  *
  * This file is part of the FreeType project, and may only be used,
@@ -134,12 +134,18 @@
   {
     FT_Pos  x, y;
     FT_Int  shift;
+    FT_UInt32 rawshift;
 
 
     x = vec->x;
     y = vec->y;
 
-    shift = FT_MSB( (FT_UInt32)( FT_ABS( x ) | FT_ABS( y ) ) );
+    rawshift = (FT_UInt32)( FT_ABS( x ) | FT_ABS( y ) );
+    /* Handle shift value 0 here since FT_MSB(0) is undefined. */
+    if (rawshift == 0)
+      return 0;
+
+    shift = FT_MSB( rawshift );
 
     if ( shift <= FT_TRIG_SAFE_MSB )
     {

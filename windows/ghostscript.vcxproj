@@ -1760,6 +1760,10 @@
     <ClCompile Include="..\freetype\src\gzip\inftrees.c" />
     <ClCompile Include="..\freetype\src\gzip\infutil.c" />
     <ClCompile Include="..\freetype\src\gzip\zutil.c" />
+    <ClCompile Include="..\freetype\src\hvf\hvf.c" />
+    <ClCompile Include="..\freetype\src\hvf\hvfdrv.c" />
+    <ClCompile Include="..\freetype\src\hvf\hvfload.c" />
+    <ClCompile Include="..\freetype\src\hvf\hvfobjs.c" />
     <ClCompile Include="..\freetype\src\lzw\ftlzw.c" />
     <ClCompile Include="..\freetype\src\lzw\ftzopen.c" />
     <ClCompile Include="..\freetype\src\pcf\pcf.c" />
@@ -1827,6 +1831,7 @@
     <ClCompile Include="..\freetype\src\truetype\ttobjs.c" />
     <ClCompile Include="..\freetype\src\truetype\ttpload.c" />
     <ClCompile Include="..\freetype\src\truetype\ttsubpix.c" />
+    <ClCompile Include="..\freetype\src\truetype\ttvarc.c" />
     <ClCompile Include="..\freetype\src\type1\t1afm.c" />
     <ClCompile Include="..\freetype\src\type1\t1driver.c" />
     <ClCompile Include="..\freetype\src\type1\t1gload.c" />
@@ -3326,6 +3331,10 @@
     <ClInclude Include="..\freetype\src\gzip\infutil.h" />
     <ClInclude Include="..\freetype\src\gzip\zlib.h" />
     <ClInclude Include="..\freetype\src\gzip\zutil.h" />
+    <ClInclude Include="..\freetype\src\hvf\hvfdrv.h" />
+    <ClInclude Include="..\freetype\src\hvf\hvferror.h" />
+    <ClInclude Include="..\freetype\src\hvf\hvfload.h" />
+    <ClInclude Include="..\freetype\src\hvf\hvfobjs.h" />
     <ClInclude Include="..\freetype\src\lzw\ftzopen.h" />
     <ClInclude Include="..\freetype\src\pcf\pcf.h" />
     <ClInclude Include="..\freetype\src\pcf\pcfdrivr.h" />
@@ -3400,6 +3409,7 @@
     <ClInclude Include="..\freetype\src\truetype\ttobjs.h" />
     <ClInclude Include="..\freetype\src\truetype\ttpload.h" />
     <ClInclude Include="..\freetype\src\truetype\ttsubpix.h" />
+    <ClInclude Include="..\freetype\src\truetype\ttvarc.h" />
     <ClInclude Include="..\freetype\src\type1\t1afm.h" />
     <ClInclude Include="..\freetype\src\type1\t1driver.h" />
     <ClInclude Include="..\freetype\src\type1\t1errors.h" />
