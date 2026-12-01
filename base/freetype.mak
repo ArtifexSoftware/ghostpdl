@@ -123,6 +123,8 @@ ft_cid=\
 
 ft_gzip=$(FTOBJ)ftgzip.$(OBJ)
 
+ft_hvf=$(FTOBJ)hvf.$(OBJ)
+
 ft_lzw=$(FTOBJ)ftlzw.$(OBJ)
 
 ft_pcf=\
@@ -191,7 +193,8 @@ ft_truetype=\
 	$(FTOBJ)ttpload.$(OBJ) \
 	$(FTOBJ)ttgload.$(OBJ) \
 	$(FTOBJ)ft2ttinterp.$(OBJ) \
-	$(FTOBJ)ttgxvar.$(OBJ)
+	$(FTOBJ)ttgxvar.$(OBJ) \
+	$(FTOBJ)ttvarc.$(OBJ)
 
 ft_type1=\
 	$(FTOBJ)t1afm.$(OBJ) \
@@ -229,7 +232,7 @@ $(FTGEN)freetype_1.dev : $(TOP_MAKEFILES) $(FT_MAK) $(ECHOGS_XE) $(FT_MAK) $(GEN
 # Define the non-shared version.
 $(FTGEN)freetype_0.dev : $(FT_MAK) $(ECHOGS_XE) \
     $(ft_autofit) $(ft_base) $(ft_bdf) $(ft_cache) $(ft_cff) $(ft_cid) \
-    $(ft_gzip) $(ft_lzw) $(ft_pcf) $(ft_pfr) $(ft_psaux) $(ft_pshinter) \
+    $(ft_gzip) $(ft_hvf) $(ft_lzw) $(ft_pcf) $(ft_pfr) $(ft_psaux) $(ft_pshinter) \
     $(ft_psnames) $(ft_raster) $(ft_smooth) $(ft_sfnt) $(ft_truetype) \
     $(ft_type1) $(ft_type42) $(ft_winfonts) $(ft_sdf) $(ft_svg) $(GENFTCONFH) $(MAKEDIRS)
 	$(SETMOD) $(FTGEN)freetype_0 $(ft_autofit)
@@ -239,6 +242,7 @@ $(FTGEN)freetype_0.dev : $(FT_MAK) $(ECHOGS_XE) \
 	$(ADDMOD) $(FTGEN)freetype_0 $(ft_cff)
 	$(ADDMOD) $(FTGEN)freetype_0 $(ft_cid)
 	$(ADDMOD) $(FTGEN)freetype_0 $(ft_gzip)
+	$(ADDMOD) $(FTGEN)freetype_0 $(ft_hvf)
 	$(ADDMOD) $(FTGEN)freetype_0 $(ft_lzw)
 	$(ADDMOD) $(FTGEN)freetype_0 $(ft_pcf)
 	$(ADDMOD) $(FTGEN)freetype_0 $(ft_pfr)
@@ -471,6 +475,9 @@ $(FTOBJ)cidobjs.$(OBJ) : $(FTSRC)cid$(D)cidobjs.c $(FT_MAK) $(GENFTCONFH) $(MAKE
 $(FTOBJ)ftgzip.$(OBJ) : $(FTSRC)gzip$(D)ftgzip.c $(FT_MAK) $(GENFTCONFH) $(MAKEDIRS)
 	$(FTCC) $(FTO_)ftgzip.$(OBJ) $(C_) $(FTSRC)gzip$(D)ftgzip.c
 
+$(FTOBJ)hvf.$(OBJ) : $(FTSRC)hvf$(D)hvf.c $(FT_MAK) $(GENFTCONFH) $(MAKEDIRS)
+	$(FTCC) $(FTO_)hvf.$(OBJ) $(C_) $(FTSRC)hvf$(D)hvf.c
+
 $(FTOBJ)ftlzw.$(OBJ) : $(FTSRC)lzw$(D)ftlzw.c $(FT_MAK) $(GENFTCONFH) $(MAKEDIRS)
 	$(FTCC) $(FTO_)ftlzw.$(OBJ) $(C_) $(FTSRC)lzw$(D)ftlzw.c
 
@@ -626,6 +633,9 @@ $(FTOBJ)ft2ttinterp.$(OBJ) : $(FTSRC)truetype$(D)ttinterp.c $(FT_MAK) $(GENFTCON
 
 $(FTOBJ)ttgxvar.$(OBJ) : $(FTSRC)truetype$(D)ttgxvar.c $(FT_MAK) $(GENFTCONFH) $(MAKEDIRS)
 	$(FTCC) $(FTO_)ttgxvar.$(OBJ) $(C_) $(FTSRC)truetype$(D)ttgxvar.c
+
+$(FTOBJ)ttvarc.$(OBJ) : $(FTSRC)truetype$(D)ttvarc.c $(FT_MAK) $(GENFTCONFH) $(MAKEDIRS)
+	$(FTCC) $(FTO_)ttvarc.$(OBJ) $(C_) $(FTSRC)truetype$(D)ttvarc.c
 
 $(FTOBJ)truetype.$(OBJ) : $(FTSRC)truetype$(D)truetype.c $(FT_MAK) $(GENFTCONFH) $(MAKEDIRS)
 	$(FTCC) $(FTO_)truetype.$(OBJ) $(C_) $(FTSRC)truetype$(D)truetype.c
