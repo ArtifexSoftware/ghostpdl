@@ -1,4 +1,4 @@
-/* Copyright (C) 2018-2025 Artifex Software, Inc.
+/* Copyright (C) 2018-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -23,6 +23,7 @@
 #include "pdf_dict.h"
 #include "pdf_array.h"
 #include "pdf_repair.h"
+#include "pdf_deref.h"
 
 static int resize_xref(pdf_context *ctx, uint64_t new_size)
 {
@@ -35,6 +36,10 @@ static int resize_xref(pdf_context *ctx, uint64_t new_size)
      */
     if (new_size >= (0x7ffffff / sizeof(xref_entry)))
         return_error(gs_error_rangecheck);
+
+    /* Ensure we can't have any stale entries in the cache pointing beyond the new xref size */
+    if (new_size < ctx->xref_table->xref_size)
+        pdfi_flush_cache(ctx);
 
     new_xrefs = (xref_entry *)gs_alloc_bytes(ctx->memory, (size_t)(new_size) * sizeof(xref_entry), "read_xref_stream allocate xref table entries");
     if (new_xrefs == NULL){

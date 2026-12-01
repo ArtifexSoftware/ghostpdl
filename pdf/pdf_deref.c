@@ -37,6 +37,24 @@
  */
 /*#define DISABLE CACHE*/
 
+void pdfi_flush_cache(pdf_context *ctx)
+{
+    pdf_obj_cache_entry *entry = ctx->cache_LRU;
+
+    if (ctx->cache_entries == 0)
+        return;
+
+    while (ctx->cache_LRU) {
+        entry = ctx->cache_LRU;
+        ctx->cache_LRU = entry->next;
+        ctx->xref_table->xref[entry->o->object_num].cache = NULL;
+        pdfi_countdown(entry->o);
+        ctx->cache_entries--;
+        gs_free_object(ctx->memory, entry, "pdfi_add_to_cache, free LRU");
+    }
+    ctx->cache_MRU = ctx->cache_LRU;
+}
+
 /* given an object, create a cache entry for it. If we have too many entries
  * then delete the leat-recently-used cache entry. Make the new entry be the
  * most-recently-used entry. The actual entries are attached to the xref table
@@ -79,7 +97,17 @@ static int pdfi_add_to_cache(pdf_context *ctx, pdf_obj *o)
             ctx->cache_LRU = entry->next;
             if (entry->next)
                 ((pdf_obj_cache_entry *)entry->next)->previous = NULL;
-            ctx->xref_table->xref[entry->o->object_num].cache = NULL;
+            /* This should never happen, but add a check for safety */
+            if (entry->o->object_num < ctx->xref_table->xref_size)
+                ctx->xref_table->xref[entry->o->object_num].cache = NULL;
+            else {
+#if DEBUG_CACHE
+                if (entry->o->object_num >= ctx->xref_table->xref_size)
+                    dbgmprintf1(ctx->memory, "Object %d larger than xref size\n", entry->o->object_num);
+#endif
+                return_error(gs_error_Fatal);
+            }
+
             /* The following can only occur here if PDFCacheSize == 1 */
             if (entry == ctx->cache_MRU)
                 ctx->cache_MRU = NULL;

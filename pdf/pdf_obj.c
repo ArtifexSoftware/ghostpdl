@@ -236,6 +236,7 @@ static void pdfi_free_xref_table(pdf_obj *o)
 {
     xref_table_t *xref = (xref_table_t *)o;
 
+    pdfi_flush_cache(o->ctx);
     gs_free_object(OBJ_MEMORY(xref), xref->xref, "pdfi_free_xref_table");
     gs_free_object(OBJ_MEMORY(xref), xref, "pdfi_free_xref_table");
 }
