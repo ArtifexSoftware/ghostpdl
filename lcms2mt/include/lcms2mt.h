@@ -23,7 +23,7 @@
 //
 //---------------------------------------------------------------------------------
 //
-// Version 2.19
+// Version 2.20
 //
 
 #ifndef _lcms2mt_H
@@ -86,8 +86,10 @@
 
 #ifndef CMS_USE_CPP_API
 #   ifdef __cplusplus
-#       if __cplusplus >= 201703L
-#            define CMS_NO_REGISTER_KEYWORD 1  
+        // MSVC keeps __cplusplus at 199711L unless /Zc:__cplusplus is passed, so also
+        // honor _MSVC_LANG; otherwise the C++17 'register' removal below never triggers.
+#       if (__cplusplus >= 201703L) || (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L)
+#            define CMS_NO_REGISTER_KEYWORD 1
 #       endif
 extern "C" {
 #   endif
@@ -99,7 +101,7 @@ extern "C" {
 // use OUR numbers with a mainline LCMS to fail, so
 // we have to go under 2000-2100. Let's subtract
 // 2000 from the mainline release.
-#define LCMS_VERSION              (2190 - 2000)
+#define LCMS_VERSION              (2200 - 2000)
 
 // We expect any LCMS2MT release to fall within the
 // following range.

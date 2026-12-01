@@ -81,9 +81,9 @@ cmsBool  NULLWrite(cmsContext ContextID, cmsIOHANDLER* iohandler, cmsUInt32Numbe
     FILENULL* ResData = (FILENULL*) iohandler ->stream;
     cmsUNUSED_PARAMETER(ContextID);
 
-    if (size > (cmsUInt32Number)(0xFFFFFFFFU - ResData->Pointer))         
+    if (size > (cmsUInt32Number)(0xFFFFFFFFU - ResData->Pointer))
         return FALSE;
-    
+
     ResData ->Pointer += size;
     if (ResData ->Pointer > iohandler->UsedSpace)
         iohandler->UsedSpace = ResData ->Pointer;
@@ -160,16 +160,16 @@ cmsUInt32Number MemoryRead(cmsContext ContextID, struct _cms_io_handler* iohandl
 
     if ((len / count) != size)
         goto ReadError;
-    
-    if (Buffer == NULL)                  
+
+    if (Buffer == NULL)
         goto ReadError;
 
     if (len > ResData->Size)
         goto ReadError;
 
-    if (ResData -> Pointer > ResData -> Size - len)         
+    if (ResData -> Pointer > ResData -> Size - len)
         goto ReadError;
-    
+
     Ptr  = ResData -> Block;
     Ptr += ResData -> Pointer;
     memmove(Buffer, Ptr, len);
@@ -189,9 +189,9 @@ cmsBool MemorySeek(cmsContext ContextID, struct _cms_io_handler* iohandler, cmsU
 {
     FILEMEM* ResData = (FILEMEM*) iohandler ->stream;
 
-    if (offset > ResData ->Size)         
+    if (offset > ResData ->Size)
         return FALSE;
-    
+
     ResData ->Pointer = offset;
     return TRUE;
 }
@@ -215,7 +215,7 @@ cmsBool MemoryWrite(cmsContext ContextID, struct _cms_io_handler* iohandler, cms
     FILEMEM* ResData = (FILEMEM*) iohandler ->stream;
     cmsUNUSED_PARAMETER(ContextID);
 
-    if (ResData == NULL || Ptr == NULL) goto WriteError; 
+    if (ResData == NULL || Ptr == NULL) goto WriteError;
 
     if (size == 0) return TRUE;     // Write zero bytes is ok, but does nothing
 
@@ -225,7 +225,7 @@ cmsBool MemoryWrite(cmsContext ContextID, struct _cms_io_handler* iohandler, cms
 
     if (size > ResData->Size - ResData->Pointer)
         size = ResData->Size - ResData->Pointer;
-             
+
     memmove(ResData ->Block + ResData ->Pointer, Ptr, size);
     ResData ->Pointer += size;
 
@@ -386,7 +386,7 @@ cmsUInt32Number FileTell(cmsContext ContextID, cmsIOHANDLER* iohandler)
     long long int t = (long long int) ftello((FILE*) iohandler->stream);
 #  endif
     if (t < 0) {
-        cmsSignalError(iohandler->ContextID, cmsERROR_FILE, "Tell error; probably corrupted file");
+        cmsSignalError(ContextID, cmsERROR_FILE, "Tell error; probably corrupted file");
         return 0;
     }
 #else
@@ -478,7 +478,7 @@ cmsIOHANDLER* CMSEXPORT cmsOpenIOhandlerFromFile(cmsContext ContextID, const cha
             _cmsFree(ContextID, iohandler);
              cmsSignalError(ContextID, cmsERROR_FILE, "File '%s' not found", FileName);
             return NULL;
-        }                                     
+        }
         fileLen = cmsfilelength(fm);
         if (fileLen < 0)
         {
@@ -729,7 +729,7 @@ void _cmsDeleteTagByPos(cmsContext ContextID, _cmsICCPROFILE* Icc, int i)
         // Free previous version
         if (Icc ->TagSaveAsRaw[i]) {
             _cmsFree(ContextID, Icc ->TagPtrs[i]);
-            Icc->TagPtrs[i] = NULL;            
+            Icc->TagPtrs[i] = NULL;
             Icc->TagSaveAsRaw[i] = FALSE;
         }
         else {
@@ -835,7 +835,7 @@ cmsUInt32Number _validatedVersion(cmsUInt32Number DWord)
 static
 cmsBool validDeviceClass(cmsProfileClassSignature cl)
 {
-    if (cl == (cmsProfileClassSignature)0) 
+    if (cl == (cmsProfileClassSignature)0)
         return TRUE; // We allow zero because older lcms versions defaulted to that.
 
     switch (cl)
@@ -859,6 +859,60 @@ cmsBool validDeviceClass(cmsProfileClassSignature cl)
 
 }
 
+// Return the maximum version handled by the core or by the installed header plug-in.
+static
+cmsUInt32Number SupportedICCVersion(cmsContext ContextID)
+{
+    _cmsHeaderPluginChunkType* PluginChunk = (_cmsHeaderPluginChunkType*) _cmsContextGetClientChunk(ContextID, HeaderPlugin);
+
+    if (PluginChunk == NULL)
+        return 0x04400000;
+    else
+        return PluginChunk->ICCVersion;
+}
+
+// Invoke a profile-header read plug-in, preserving the caller's I/O position.
+static
+cmsBool ReadHeaderPlugin(cmsContext ContextID, _cmsICCPROFILE* Icc, cmsIOHANDLER* io)
+{
+    _cmsHeaderPluginChunkType* PluginChunk;
+    cmsUInt32Number CurrentPos;
+    cmsBool rc;
+
+    PluginChunk = (_cmsHeaderPluginChunkType*) _cmsContextGetClientChunk(ContextID, HeaderPlugin);
+    if (PluginChunk == NULL || PluginChunk->ReadPtr == NULL)
+        return TRUE;
+
+    CurrentPos = io->Tell(ContextID, io);
+    rc = PluginChunk->ReadPtr(ContextID, (cmsHPROFILE)Icc, io);
+
+    if (!io->Seek(ContextID, io, CurrentPos))
+        return FALSE;
+
+    return rc;
+}
+
+// Invoke a profile-header write plug-in, preserving the caller's I/O position.
+static
+cmsBool WriteHeaderPlugin(cmsContext ContextID, _cmsICCPROFILE* Icc, cmsIOHANDLER* io)
+{
+    _cmsHeaderPluginChunkType* PluginChunk;
+    cmsUInt32Number CurrentPos;
+    cmsBool rc;
+
+    PluginChunk = (_cmsHeaderPluginChunkType*) _cmsContextGetClientChunk(ContextID, HeaderPlugin);
+    if (PluginChunk == NULL || PluginChunk->WritePtr == NULL)
+        return TRUE;
+
+    CurrentPos = io->Tell(ContextID, io);
+    rc = PluginChunk->WritePtr(ContextID, (cmsHPROFILE)Icc, io);
+
+    if (!io->Seek(ContextID, io, CurrentPos))
+        return FALSE;
+
+    return rc;
+}
+
 // Read profile header and validate it
 cmsBool _cmsReadHeader(cmsContext ContextID, _cmsICCPROFILE* Icc)
 {
@@ -868,6 +922,7 @@ cmsBool _cmsReadHeader(cmsContext ContextID, _cmsICCPROFILE* Icc)
     cmsUInt32Number HeaderSize;
     cmsIOHANDLER* io = Icc ->IOhandler;
     cmsUInt32Number TagCount;
+    cmsBool corruptedTagPos = FALSE;
 
 
     // Read the header
@@ -897,7 +952,7 @@ cmsBool _cmsReadHeader(cmsContext ContextID, _cmsICCPROFILE* Icc)
     _cmsAdjustEndianess64(&Icc -> attributes, &Header.attributes);
     Icc -> Version         = _cmsAdjustEndianess32(_validatedVersion(Header.version));
 
-    if (Icc->Version > 0x5000000) {
+    if (Icc->Version > SupportedICCVersion(ContextID)) {
         cmsSignalError(ContextID, cmsERROR_UNKNOWN_EXTENSION, "Unsupported profile version '0x%x'", Icc->Version);
         return FALSE;
     }
@@ -910,8 +965,8 @@ cmsBool _cmsReadHeader(cmsContext ContextID, _cmsICCPROFILE* Icc)
     // Get size as reported in header
     HeaderSize = _cmsAdjustEndianess32(Header.size);
 
-    // Make sure HeaderSize is lower than profile size
-    if (HeaderSize >= Icc ->IOhandler ->ReportedSize)
+    // Make sure HeaderSize is at least same as reported size
+    if (HeaderSize >= Icc->IOhandler->ReportedSize)
             HeaderSize = Icc ->IOhandler ->ReportedSize;
 
 
@@ -921,6 +976,8 @@ cmsBool _cmsReadHeader(cmsContext ContextID, _cmsICCPROFILE* Icc)
     // The profile ID are 32 raw bytes
     memmove(Icc ->ProfileID.ID32, Header.profileID.ID32, 16);
 
+    if (!ReadHeaderPlugin(ContextID, Icc, io))
+        return FALSE;
 
     // Read tag directory
     if (!_cmsReadUInt32Number(ContextID, io, &TagCount)) return FALSE;
@@ -942,8 +999,10 @@ cmsBool _cmsReadHeader(cmsContext ContextID, _cmsICCPROFILE* Icc)
         // Perform some sanity check. Offset + size should fall inside file.
         if (Tag.size == 0 || Tag.offset == 0) continue;
         if (Tag.offset + Tag.size > HeaderSize ||
-            Tag.offset + Tag.size < Tag.offset)
-                  continue;
+            Tag.offset + Tag.size < Tag.offset) {
+            corruptedTagPos = TRUE;
+            continue;
+        }
 
         Icc -> TagNames[Icc ->TagCount]   = Tag.sig;
         Icc -> TagOffsets[Icc ->TagCount] = Tag.offset;
@@ -981,6 +1040,14 @@ cmsBool _cmsReadHeader(cmsContext ContextID, _cmsICCPROFILE* Icc)
         }
     }
 
+    // This is a small aid to diagnose malformed profiles. Please note that execution
+    // continues even if an error message is raised. This situation should NEVER occur
+    // with valid profiles and may indicate an attempted exploit.
+    if (corruptedTagPos) {
+        cmsSignalError(ContextID, cmsERROR_CORRUPTION_DETECTED,
+            "'size' field in header seems incorrect.");
+    }
+
     return TRUE;
 }
 
@@ -991,6 +1058,11 @@ cmsBool _cmsWriteHeader(cmsContext ContextID, _cmsICCPROFILE* Icc, cmsUInt32Numb
     cmsUInt32Number i;
     cmsTagEntry Tag;
     cmsUInt32Number Count;
+
+    if (Icc->Version > SupportedICCVersion(ContextID)) {
+        cmsSignalError(ContextID, cmsERROR_UNKNOWN_EXTENSION, "Unsupported profile version '0x%x'", Icc->Version);
+        return FALSE;
+    }
 
     Header.size        = _cmsAdjustEndianess32(UsedSpace);
     Header.cmmId       = _cmsAdjustEndianess32(Icc ->CMM);
@@ -1030,6 +1102,9 @@ cmsBool _cmsWriteHeader(cmsContext ContextID, _cmsICCPROFILE* Icc, cmsUInt32Numb
 
     // Dump the header
     if (!Icc -> IOhandler->Write(ContextID, Icc->IOhandler, sizeof(cmsICCHeader), &Header)) return FALSE;
+
+    if (!WriteHeaderPlugin(ContextID, Icc, Icc->IOhandler))
+        return FALSE;
 
     // Saves Tag directory
 
@@ -1396,7 +1471,31 @@ Error:
     return NULL;
 }
 
+// Set/Get user data for profiles
+void CMSEXPORT _cmsSetProfileUserData(cmsContext ContextID, cmsHPROFILE hProfile, void* Data, _cmsFreeUserDataFn FreeData)
+{
+    _cmsICCPROFILE* Icc = (_cmsICCPROFILE*)hProfile;
 
+    _cmsAssert(Icc != NULL);
+
+    if (Icc->UsrData != NULL)
+    {
+        if (Icc->FreeUsrData != NULL)
+            Icc->FreeUsrData(ContextID, Icc->UsrData);
+    }
+
+    Icc->UsrData     = Data;
+    Icc->FreeUsrData = FreeData;
+}
+
+void* CMSEXPORT _cmsGetProfileUserData(cmsContext ContextID, cmsHPROFILE hProfile)
+{
+    _cmsICCPROFILE* Icc = (_cmsICCPROFILE*)hProfile;
+
+    _cmsAssert(Icc != NULL);
+
+    return Icc->UsrData;
+}
 
 // Dump tag contents. If the profile is being modified, untouched tags are copied from FileOrig
 static
@@ -1701,6 +1800,9 @@ cmsBool  CMSEXPORT cmsCloseProfile(cmsContext ContextID, cmsHPROFILE hProfile)
         rc &= cmsCloseIOhandler(ContextID, Icc->IOhandler);
     }
 
+    if (Icc->UsrData != NULL && Icc->FreeUsrData != NULL)
+        Icc->FreeUsrData(ContextID, Icc->UsrData);
+
     _cmsDestroyMutex(ContextID, Icc->UsrMutex);
 
     _cmsFree(ContextID, Icc);   // Free placeholder memory
@@ -1931,7 +2033,7 @@ cmsBool CMSEXPORT cmsWriteTag(cmsContext ContextID, cmsHPROFILE hProfile, cmsTag
         cmsSignalError(ContextID, cmsERROR_ALREADY_DEFINED, "Tag  '%x' was already saved as RAW", sig);
         goto Error;
     }
-    
+
     // This is not a link
     Icc ->TagLinked[i] = (cmsTagSignature) 0;
 
@@ -2153,9 +2255,10 @@ cmsBool CMSEXPORT cmsWriteRawTag(cmsContext ContextID, cmsHPROFILE hProfile, cms
     }
 
     // Mark the tag as being written as RAW
-    Icc ->TagSaveAsRaw[i] = TRUE;
-    Icc ->TagNames[i]     = sig;
-    Icc ->TagLinked[i]    = (cmsTagSignature) 0;
+    Icc ->TagSaveAsRaw[i]    = TRUE;
+    Icc ->TagNames[i]        = sig;
+    Icc ->TagLinked[i]       = (cmsTagSignature) 0;
+    Icc ->TagTypeHandlers[i] = NULL;
 
     // Keep a copy of the block
     Icc ->TagPtrs[i]  = _cmsDupMem(ContextID, data, Size);
