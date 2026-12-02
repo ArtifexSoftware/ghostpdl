@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -137,10 +137,10 @@ s_CFE_init(register stream_state * st)
      * to allow 14 bits for this, not 12 (see bug 696413). To fill out a scan line,
      * we may add up to 6 12-bit EOL codes.
      */
-    int code_bytes =
-    (((columns * (ss->K == 0 ? 9 : 14)) + 15) >> 4) + 20;	/* add slop */
     int raster = ss->raster =
         ROUND_UP((columns + 7) >> 3, ss->DecodedByteAlign);
+    int code_bytes =
+    ((((raster << 3) * (ss->K == 0 ? 9 : 14)) + 15) >> 4) + 20;	/* add slop */
 
     s_hce_init_inline(ss);
     ss->lbuf = ss->lprev = ss->lcode = 0;	/* in case we have to release */
