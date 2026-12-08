@@ -418,25 +418,25 @@ void t1_hinter__init(t1_hinter * self, gx_path *output_path)
 
 static inline void t1_hinter__free_arrays(t1_hinter * self)
 {   if (self->pole != self->pole0)
-        gs_free_object(self->memory, self->pole, s_pole_array);
+        gs_free_object(self->memory->non_gc_memory, self->pole, s_pole_array);
     if (self->hint != self->hint0)
-        gs_free_object(self->memory, self->hint, s_hint_array);
+        gs_free_object(self->memory->non_gc_memory, self->hint, s_hint_array);
     if (self->zone != self->zone0)
-        gs_free_object(self->memory, self->zone, s_zone_array);
+        gs_free_object(self->memory->non_gc_memory, self->zone, s_zone_array);
     if (self->contour != self->contour0)
-        gs_free_object(self->memory, self->contour, s_contour_array);
+        gs_free_object(self->memory->non_gc_memory, self->contour, s_contour_array);
     if (self->subglyph != self->subglyph0)
-        gs_free_object(self->memory, self->subglyph, s_subglyph_array);
+        gs_free_object(self->memory->non_gc_memory, self->subglyph, s_subglyph_array);
     if (self->hint_range != self->hint_range0)
-        gs_free_object(self->memory, self->hint_range, s_hint_range_array);
+        gs_free_object(self->memory->non_gc_memory, self->hint_range, s_hint_range_array);
     if (self->hint_applying != self->hint_applying0)
-        gs_free_object(self->memory, self->hint_applying, s_hint_applying_array);
+        gs_free_object(self->memory->non_gc_memory, self->hint_applying, s_hint_applying_array);
     if (self->stem_snap[0] != self->stem_snap0[0])
-        gs_free_object(self->memory, self->stem_snap[0], s_stem_snap_array);
+        gs_free_object(self->memory->non_gc_memory, self->stem_snap[0], s_stem_snap_array);
     if (self->stem_snap[1] != self->stem_snap0[1])
-        gs_free_object(self->memory, self->stem_snap[1], s_stem_snap_array);
+        gs_free_object(self->memory->non_gc_memory, self->stem_snap[1], s_stem_snap_array);
     if (self->stem_snap_vote != self->stem_snap_vote0)
-        gs_free_object(self->memory, self->stem_snap_vote, s_stem_snap_vote_array);
+        gs_free_object(self->memory->non_gc_memory, self->stem_snap_vote, s_stem_snap_vote_array);
     self->pole = 0;
     self->hint = 0;
     self->zone = 0;
@@ -659,7 +659,7 @@ static bool t1_hinter__realloc_array(gs_memory_t *mem, void **a, void *a0, int *
         return true;
     memcpy(aa, *a, (size_t)*max_count * elem_size);
     if (*a != a0)
-        gs_free_object(mem, *a, cname);
+        gs_free_object(mem->non_gc_memory, *a, cname);
     *a = aa;
     *max_count += enhancement * 2;
     return false;
