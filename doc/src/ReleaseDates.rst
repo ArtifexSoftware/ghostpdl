@@ -16,6 +16,8 @@ Ghostscript Release Dates
 Version 10
 -------------------
 
+Version 10.08.1 (2026-12-09)
+
 Version 10.08.0 (2026-09-08)
 
 Version 10.07.1 (2026-05-19)
