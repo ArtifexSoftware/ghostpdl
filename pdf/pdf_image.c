@@ -2612,7 +2612,13 @@ static int pdfi_do_form(pdf_context *ctx, pdf_dict *page_dict, pdf_stream *form_
         code = pdfi_loop_detector_mark(ctx);
         if (code < 0) goto exit1;
 
-        /* Save the current color space in case it gets changed */
+        /* Save the current color space in case it gets changed by pdfi_trans_begin_form_group()
+           If the group dictionary has a /CS entry, pdfi_transparency_group_common() change the
+           current color space to that, but we want to execute the group form with the initial
+           colour space that we save here in pcs.
+           Rather than juggle the colour spaces in the graphics state, we just save pcs here, then
+           pass it into pdfi_form_execgroup() to use for the form.
+        */
         pcs = gs_currentcolorspace(ctx->pgs);
         rc_increment(pcs);
         pcc = (gs_client_color *)gs_currentcolor(ctx->pgs);
