@@ -767,22 +767,51 @@ currentdict /PDFSwitches undef
     } if
     1 pdfpagecount	% dummy parameters for newpdf_dopages
   }{
-    /FirstPage where {
-      pop FirstPage dup pdfpagecount gt {
-        (\nRequested FirstPage is greater than the number of pages in the file: ) print
-         pdfpagecount = flush
-      } if
-    } {
-       1
-    } ifelse
-    /LastPage where {pop LastPage pdfpagecount .min } { pdfpagecount } ifelse
-    1 index 1 index gt {
-      (   No pages will be processed \(FirstPage > LastPage\).) = flush
-    } {
-      QUIET not {
-        (Processing pages ) print 1 index =only ( through ) print dup =only
-        (.) = flush
-      } if
+    /CurrentCollectionPage where {
+      pop
+      /FirstPage where {
+        pop FirstPage dup pdfpagecount CurrentCollectionPage add ge {
+        }{
+          CurrentCollectionPage sub dup 0 le {
+            pop 1
+          } {
+            1 add
+          }ifelse
+        } ifelse
+      } {
+        1
+      } ifelse
+      /LastPage where {
+        pop LastPage dup pdfpagecount CurrentCollectionPage add gt {
+          pop 1
+        } {
+          CurrentCollectionPage sub 1 add
+          dup pdfpagecount gt {
+            pop pdfpagecount
+          } if
+        } ifelse
+      } {
+        pdfpagecount
+      } ifelse
+    }
+    {
+      /FirstPage where {
+        pop FirstPage dup pdfpagecount gt {
+          (\nRequested FirstPage is greater than the number of pages in the file: ) print
+           pdfpagecount = flush
+        } if
+      } {
+         1
+      } ifelse
+      /LastPage where {pop LastPage pdfpagecount .min } { pdfpagecount } ifelse
+      1 index 1 index gt {
+        (   No pages will be processed \(FirstPage > LastPage\).) = flush
+      } {
+        QUIET not {
+          (Processing pages ) print 1 index =only ( through ) print dup =only
+          (.) = flush
+        } if
+      } ifelse
     } ifelse
   } ifelse
 } .internalbind def
@@ -824,11 +853,99 @@ currentdict /PDFSwitches undef
     {
       PDFInfo /Collection get
       pdfclose
-      dup length 1 sub 0 2 3 -1 roll
+      % If we're using FirstPage or LastPage (PageList is unsupported here)
+      % then we need to gather the number of pages in each file, so that
+      % runpdfpagerange above can figure out which pages from each file to
+      % process.
+      /FirstPage where
       {
-        1 index exch get (r) file runpdf_collection_entry
-      } for
+        pop true
+      }
+      {
+        % Note: if neither FirstPage nor LastPage is present, we leave
+        % an additional 'true' on the stack, this is because we will not
+        % run the page counting loop below, which will put a boolean on
+        % the stack which controls whether we run *any* pages or not.
+        /LastPage where {pop true}{ true false} ifelse
+      }ifelse
+
+      % If either FirstPage or LastPage is true, process each file in turn,
+      % extract the number of pages, and store in an array called CollectionPages
+      {
+        dup length array
+        exch
+        dup length 1 sub 0 2 3 -1 roll {
+          dup 2 index exch get
+          (r) file   <</PreserveDocView false>> runpdfbegin_with_params                       % <file> runpdfbegin -
+          PDFInfo type /dicttype eq {
+            PDFInfo /NumPages get
+          }{
+            0
+          } ifelse
+          3 index 3 1 roll put
+        } for
+
+        /FirstPage where
+        {
+          pop
+          % add up all the pages
+          0
+          1 index length 1 sub 0 2 3 -1 roll {
+            3 index exch get add
+          } for
+
+          dup FirstPage lt
+          {
+            (\nRequested FirstPage is greater than the number of pages in the file: ) print = flush
+            % Don't bother to run the page processing loop
+            exch pop
+            false
+          }
+          {
+            % Do run the page processing loop
+            pop  % the number of pages
+            true
+          } ifelse
+        }
+        {
+          % Do run the page processing loop
+          true
+        } ifelse
+
+        {
+          true
+          3 -1 roll
+          /CollectionPages exch def
+          /CurrentCollectionPage 1 def
+        }
+        {
+          false
+        }ifelse
+      } if
+
+      {
+        % Now process each file in the collection in turn.
+        dup length 1 sub 0 2 3 -1 roll
+        {
+          dup
+          2 index exch get (r) file runpdf_collection_entry
+
+          % If we're processing FirttPage and LastPage, update the number of
+          % pages currently processed by adding the number of pages in the
+          % file just finished.
+          /CollectionPages where {
+            pop
+            CollectionPages exch get
+            CurrentCollectionPage add /CurrentCollectionPage exch def
+          }
+          {
+            pop
+          } ifelse
+        } for
+      } if
       pop
+      /CollectionPages where {/CollectionPages undef} if
+      /CurrentCollectionPage where {/CurrentCollectionPage undef} if
       % We need to do this, even though we called pdfclose above, in order to clean
       % up our dictionary and restore the state. We can't use runpdfend above because
       % if we do then we will delete all the temporary files containing the embedded
