@@ -1058,7 +1058,9 @@ do_tiff_decode(tiff_interp_instance_t *tiff)
                 if (tiff->bpc == 16)
                 {
                     byte *p = row;
-                    int n = tiff->tile_width * tiff->raw_num_comps;
+                    int n = tiff->tile_width;
+                    if (planar == PLANARCONFIG_CONTIG)
+                        n *= tiff->raw_num_comps;
                     while (n--)
                     {
                         byte b = p[0];
