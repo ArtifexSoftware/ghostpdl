@@ -783,7 +783,7 @@ currentdict /PDFSwitches undef
       } ifelse
       /LastPage where {
         pop LastPage dup pdfpagecount CurrentCollectionPage add gt {
-          pop 1
+          pop pdfpagecount
         } {
           CurrentCollectionPage sub 1 add
           dup pdfpagecount gt {
@@ -826,9 +826,23 @@ currentdict /PDFSwitches undef
     {
       PDFInfo /Collection get
       pdfclose
+      end
       dup length 1 sub 0 2 3 -1 roll
       {
         1 index exch get (r) file runpdf_collection_entry
+
+        % If we're processing FirttPage and LastPage, update the number of
+        % pages currently processed by adding the number of pages in the
+        % file just finished.
+        /CollectionPages where {
+          begin
+          CollectionPages length FileIndex gt {
+            CollectionPages FileIndex get
+            CurrentCollectionPage add /CurrentCollectionPage exch def
+            /FileIndex FileIndex 1 add def
+          } if
+          end
+        } if
       } for
       pop
     }
@@ -841,6 +855,50 @@ currentdict /PDFSwitches undef
   } {
     pop pop
   }ifelse
+} .internalbind def
+
+/CountFiles
+{
+  dup length 1 sub 0 2 3 -1 roll {
+    1 index exch get
+    (r) file   <</PreserveDocView false>> runpdfbegin_with_params                       % <file> runpdfbegin -
+    PDFInfo /Collection known
+    {
+      PDFInfo /Collection get
+      pdfclose
+      end
+      CountFiles
+    }
+    {
+      runpdfend
+      /NumFiles NumFiles 1 add def
+    } ifelse
+  } for
+  pop
+} .internalbind def
+
+% [Array of PageCounts per file] [Array of files]
+/CountPages
+{
+  dup length 1 sub 0 2 3 -1 roll {
+    dup 2 index exch get
+    (r) file   <</PreserveDocView false>> runpdfbegin_with_params                       % <file> runpdfbegin -
+    PDFInfo /Collection known
+    {
+      PDFInfo /Collection get
+      pdfclose
+      end
+      exch pop 2 index exch CountPages
+      pop pop
+    }
+    {
+      PDFInfo /NumPages get
+      runpdfend
+      3 index exch CollectionIndex exch flush put
+      /CollectionIndex CollectionIndex 1 add def
+      pop
+    }ifelse
+  } for
 } .internalbind def
 
 % <file> runpdf -
@@ -872,25 +930,22 @@ currentdict /PDFSwitches undef
       % If either FirstPage or LastPage is true, process each file in turn,
       % extract the number of pages, and store in an array called CollectionPages
       {
-        dup length array
+        /NumFiles 0 def
+        dup CountFiles
+
+        NumFiles array
         exch
-        dup length 1 sub 0 2 3 -1 roll {
-          dup 2 index exch get
-          (r) file   <</PreserveDocView false>> runpdfbegin_with_params                       % <file> runpdfbegin -
-          PDFInfo type /dicttype eq {
-            PDFInfo /NumPages get
-          }{
-            0
-          } ifelse
-          3 index 3 1 roll put
-        } for
+
+        /CollectionIndex 0 def
+        CountPages
 
         /FirstPage where
         {
           pop
           % add up all the pages
           0
-          1 index length 1 sub 0 2 3 -1 roll {
+
+          2 index length 1 sub 0 1 3 -1 roll {
             3 index exch get add
           } for
 
@@ -917,6 +972,7 @@ currentdict /PDFSwitches undef
           3 -1 roll
           /CollectionPages exch def
           /CurrentCollectionPage 1 def
+          /FileIndex 0 def
         }
         {
           false
@@ -927,25 +983,26 @@ currentdict /PDFSwitches undef
         % Now process each file in the collection in turn.
         dup length 1 sub 0 2 3 -1 roll
         {
-          dup
-          2 index exch get (r) file runpdf_collection_entry
+          1 index exch get (r) file runpdf_collection_entry
 
           % If we're processing FirttPage and LastPage, update the number of
           % pages currently processed by adding the number of pages in the
           % file just finished.
           /CollectionPages where {
-            pop
-            CollectionPages exch get
-            CurrentCollectionPage add /CurrentCollectionPage exch def
-          }
-          {
-            pop
-          } ifelse
+            begin
+            CollectionPages length FileIndex gt {
+              CollectionPages FileIndex get
+              CurrentCollectionPage add /CurrentCollectionPage exch def
+              /FileIndex FileIndex 1 add def
+            } if
+            end
+          } if
         } for
       } if
       pop
       /CollectionPages where {/CollectionPages undef} if
       /CurrentCollectionPage where {/CurrentCollectionPage undef} if
+      /FileIndex where {/FileIndex undef} if
       % We need to do this, even though we called pdfclose above, in order to clean
       % up our dictionary and restore the state. We can't use runpdfend above because
       % if we do then we will delete all the temporary files containing the embedded
