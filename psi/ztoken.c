@@ -108,24 +108,13 @@ ztoken_continue(i_ctx_t *i_ctx_p)
 }
 /* Common code for token reading. */
 static int
-token_continue(i_ctx_t *i_ctx_p, scanner_state * pstate, bool save1)
+token_continue(i_ctx_t *i_ctx_p, scanner_state * pstate, bool save)
 {
     os_ptr op = osp;
     int code;
     ref token;
     avm_space usevm, currentvm = ialloc_space(idmemory);
-    bool save = save1;
     check_op(1);
-
-    /* In the event we have to handle a scan_Refill, if we have to allocate
-       a new interim buffer for a partial token, we must ensure the scanner state
-       is also newly allocated if the current one persists from a previous sate
-       state. Otherwise the buffer may be restored away while the scanner state
-       retains a reference to it.
-     */
-    if (!r_has_attr(op, imemory_new_mask(iimemory))){
-        save = true;
-    }
 
     /* If we're going to reuse an existing scanner_state object in gs_scan_handle_refill()
        we need to make sure the ref (and anything else associated with it) is marked with
@@ -220,23 +209,12 @@ ztokenexec_continue(i_ctx_t *i_ctx_p)
 }
 /* Common code for token reading + execution. */
 static int
-tokenexec_continue(i_ctx_t *i_ctx_p, scanner_state * pstate, bool save1)
+tokenexec_continue(i_ctx_t *i_ctx_p, scanner_state * pstate, bool save)
 {
     os_ptr op = osp;
     int code;
     avm_space usevm, currentvm = ialloc_space(idmemory);
-    bool save = save1;
     check_op(1);
-
-    /* In the event we have to handle a scan_Refill, if we have to allocate
-       a new interim buffer for a partial token, we must ensure the scanner state
-       is also newly allocated if the current one persists from a previous sate
-       state. Otherwise the buffer may be restored away while the scanner state
-       retains a reference to it.
-     */
-    if (!r_has_attr(op, imemory_new_mask(iimemory))){
-        save = true;
-    }
 
     /* If we're going to reuse an existing scanner_state object in gs_scan_handle_refill()
        we need to make sure the ref (and anything else associated with it) is marked with

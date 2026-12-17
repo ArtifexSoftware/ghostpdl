@@ -57,12 +57,13 @@
 
 /* Begin collecting a dynamically allocated string. */
 static inline void
-dynamic_init(da_ptr pda, gs_memory_t *mem)
+dynamic_init(da_ptr pda, gs_memory_t *mem, gs_memory_t *target_mem)
 {
     pda->is_dynamic = false;
     pda->limit = pda->buf + sizeof(pda->buf);
     pda->next = pda->base = pda->buf;
     pda->memory = mem;
+    pda->target_memory = target_mem;
 }
 
 /* Free a dynamic string. */
@@ -153,13 +154,25 @@ static int
 dynamic_make_string(i_ctx_t *i_ctx_p, ref * pref, da_ptr pda, byte * next)
 {
     uint size = (pda->next = next) - pda->base;
-    int code = dynamic_resize(pda, size);
+    int code;
+    byte *base;
 
-    if (code < 0)
-        return code;
+    if (pda->memory == pda->target_memory) {
+        code = dynamic_resize(pda, size);
+        if (code < 0)
+            return code;
+        base = pda->base;
+    } else {
+        base = gs_alloc_string(pda->target_memory, size, "dynamic_make_string");
+        if (base == 0)
+            return_error(gs_error_VMerror);
+        memcpy(base, pda->base, size);
+        dynamic_free(pda);
+        dynamic_init(pda, pda->memory, pda->target_memory);
+    }
     make_tasv_new(pref, t_string,
-                  a_all | imemory_space((gs_ref_memory_t *) pda->memory),
-                  size, bytes, pda->base);
+                  a_all | imemory_space((gs_ref_memory_t *) pda->target_memory),
+                  size, bytes, base);
     return 0;
 }
 
@@ -316,15 +329,6 @@ gs_scan_handle_refill(i_ctx_t *i_ctx_p, scanner_state * sstate,
                     if (pstate == 0)
                         return_error(gs_error_VMerror);
                     ((scanner_state_dynamic *)pstate)->mem = imemory;
-                    /* We cannot safely free sstate here because, firstly, we
-                       have no reliable way to know, here, if it lives on the
-                       heap or the stack.
-                       But more importantly, we cannot know if a heap allocated
-                       sstate is still referenced by a stack or a previous save
-                       state.
-                       So we rely on save/restore and the garbager to destroy
-                       sstate, as required.
-                     */
                     *pstate = *sstate;
                 } else
                     pstate = sstate;
@@ -600,7 +604,7 @@ gs_scan_token(i_ctx_t *i_ctx_p, ref * pref, scanner_state * pstate) /* lgtm [cpp
             (void)s_AXD_init_inline(&sstate.s_ss.axd);
             sstate.s_ss.st.templat = &s_AXD_template;
           str:s_end_inline(s, sptr, endptr);
-            dynamic_init(&sstate.s_da, imemory);
+            dynamic_init(&sstate.s_da, imemory->stable_memory, imemory);
           cont_string:for (;;) {
                 stream_cursor_write w;
 
@@ -976,7 +980,7 @@ gs_scan_token(i_ctx_t *i_ctx_p, ref * pref, scanner_state * pstate) /* lgtm [cpp
             /* The default is a name. */
         default:
             if (c < 0) {
-                dynamic_init(&sstate.s_da, name_memory(imemory));        /* sstate.s_da state must be clean */
+                dynamic_init(&sstate.s_da, name_memory(imemory), name_memory(imemory));        /* sstate.s_da state must be clean */
                 sstate.s_scan_type = scanning_none;
                 goto pause;
             }

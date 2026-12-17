@@ -1,4 +1,4 @@
-/* Copyright (C) 2001-2023 Artifex Software, Inc.
+/* Copyright (C) 2001-2026 Artifex Software, Inc.
    All Rights Reserved.
 
    This software is provided AS-IS with no warranty, either express or
@@ -54,7 +54,8 @@ typedef struct dynamic_area_s {
     byte *limit;
     bool is_dynamic;
     byte buf[max_name_string];  /* initial buffer, enough for a valid string */
-    gs_memory_t *memory;
+    gs_memory_t *memory; /* For working memory */
+    gs_memory_t *target_memory; /* for where we want the string end up */
 } dynamic_area;
 
 #define da_size(pda) ((uint)((pda)->limit - (pda)->base))
