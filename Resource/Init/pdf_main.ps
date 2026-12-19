@@ -830,19 +830,6 @@ currentdict /PDFSwitches undef
       dup length 1 sub 0 2 3 -1 roll
       {
         1 index exch get (r) file runpdf_collection_entry
-
-        % If we're processing FirttPage and LastPage, update the number of
-        % pages currently processed by adding the number of pages in the
-        % file just finished.
-        /CollectionPages where {
-          begin
-          CollectionPages length FileIndex gt {
-            CollectionPages FileIndex get
-            CurrentCollectionPage add /CurrentCollectionPage exch def
-            /FileIndex FileIndex 1 add def
-          } if
-          end
-        } if
       } for
       pop
     }
@@ -851,6 +838,19 @@ currentdict /PDFSwitches undef
       runpdfpagerange                   % - runpdfpagerange <int> <int>
       dopdfpages                        % <int> <int> dopdfpages -
       runpdfend                         % - runpdfend -
+
+      % If we're processing FirttPage and LastPage, update the number of
+      % pages currently processed by adding the number of pages in the
+      % file just finished.
+      /CollectionPages where {
+        begin
+        CollectionPages length FileIndex gt {
+        CollectionPages FileIndex get
+          CurrentCollectionPage add /CurrentCollectionPage exch def
+          /FileIndex FileIndex 1 add def
+        } if
+        end
+      } if
     } ifelse
   } {
     pop pop
@@ -984,19 +984,6 @@ currentdict /PDFSwitches undef
         dup length 1 sub 0 2 3 -1 roll
         {
           1 index exch get (r) file runpdf_collection_entry
-
-          % If we're processing FirttPage and LastPage, update the number of
-          % pages currently processed by adding the number of pages in the
-          % file just finished.
-          /CollectionPages where {
-            begin
-            CollectionPages length FileIndex gt {
-              CollectionPages FileIndex get
-              CurrentCollectionPage add /CurrentCollectionPage exch def
-              /FileIndex FileIndex 1 add def
-            } if
-            end
-          } if
         } for
       } if
       pop
