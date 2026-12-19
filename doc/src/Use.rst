@@ -1758,6 +1758,9 @@ Rendering parameters
 **-dALLOWPSTRANSPARENCY**
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    Enables the use of the Ghostscript custom transparency operators (:ref:`Transparency<Language_Transparency>`) from Postscript input. Normally, these operators are not accessible from Postscript jobs, being primarily intended to be called by the PDF interpreter. Using ``-dALLOWPSTRANSPARENCY`` leaves them available. It is important that these operators are used correctly, especially the order in which they are called, otherwise unintended, even undefined behavior may result.
+   
+   **WARNING**: This is a legacy feature of Ghostscript; while you are welcome to use it, it is essentially unsupported and almost certainly contains numerous security vulnerabilities. You should only use this option in a closed workflow where you trust (and preferably completely control) the input.
+   
 
 **-dNO_TN5044**
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
